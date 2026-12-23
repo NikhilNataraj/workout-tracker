@@ -1,0 +1,852 @@
+{
+  "schemaVersion": 3,
+  "workouts": [],
+  "restDays": [],
+  "routines": [
+    {
+      "id": "r-butt",
+      "name": "Butt Workout",
+      "goal": "Strength",
+      "equipment": "Gym",
+      "daysPerWeek": 1,
+      "exercises": [
+        {
+          "id": "ex-13",
+          "name": "Split Squat · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 8,
+              "weight": 30,
+              "duration": 0
+            },
+            {
+              "reps": 7,
+              "weight": 30,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 30,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-14",
+          "name": "Stiff Leg Deadlift · Smith Machine",
+          "category": "Machines",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 5,
+              "weight": 40,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 40,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 40,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-15",
+          "name": "Seated Leg Curl · Machine",
+          "category": "Machines",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 6,
+              "weight": 86,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 90,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 90,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-16",
+          "name": "Leg Extension · Machine",
+          "category": "Machines",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 6,
+              "weight": 132,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 132,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 132,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-17",
+          "name": "Standing Single Leg Calf Raise · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 10,
+              "weight": 25,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 25,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 25,
+              "duration": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-arms",
+      "name": "Arm Workout",
+      "goal": "Strength",
+      "equipment": "Gym",
+      "daysPerWeek": 1,
+      "exercises": [
+        {
+          "id": "ex-21",
+          "name": "Incline Bicep Curl · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 7,
+              "weight": 12.5,
+              "duration": 0
+            },
+            {
+              "reps": 7,
+              "weight": 12.5,
+              "duration": 0
+            },
+            {
+              "reps": 3,
+              "weight": 15,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-22",
+          "name": "Triceps Extension · Cable",
+          "category": "Machines",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 6,
+              "weight": 12.5,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 12.5,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 12.5,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-23",
+          "name": "Preacher Curl · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 6,
+              "weight": 10,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 10,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 10,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-24",
+          "name": "Overhead Triceps Extension · Band",
+          "category": "Other",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 7,
+              "weight": 27.5,
+              "duration": 0
+            },
+            {
+              "reps": 7,
+              "weight": 27.5,
+              "duration": 0
+            },
+            {
+              "reps": 7,
+              "weight": 27.5,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-25",
+          "name": "Hammer Curl · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 10,
+              "weight": 12.5,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 12.5,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 12.5,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-26",
+          "name": "Wrist Curl · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 10,
+              "weight": 10,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 10,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 10,
+              "duration": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-shoulders",
+      "name": "Shoulders Workout",
+      "goal": "Strength",
+      "equipment": "Gym",
+      "daysPerWeek": 1,
+      "exercises": [
+        {
+          "id": "ex-27",
+          "name": "Single Arm Lateral Raise · Cable",
+          "category": "Machines",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 8,
+              "weight": 7.5,
+              "duration": 0
+            },
+            {
+              "reps": 8,
+              "weight": 7.5,
+              "duration": 0
+            },
+            {
+              "reps": 8,
+              "weight": 7.5,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-28",
+          "name": "Seated Reverse Fly · Machine",
+          "category": "Machines",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 5,
+              "weight": 50,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 50,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 50,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-29",
+          "name": "Overhead Press · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 5,
+              "weight": 20,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 20,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 20,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-30",
+          "name": "Standing Rear Delt Row · Cable",
+          "category": "Machines",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 10,
+              "weight": 5,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 5,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 5,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-31",
+          "name": "Bent-over Rear Delt Row · Barbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 8,
+              "weight": 37.5,
+              "duration": 0
+            },
+            {
+              "reps": 8,
+              "weight": 37.5,
+              "duration": 0
+            },
+            {
+              "reps": 8,
+              "weight": 37.5,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-32",
+          "name": "Shrug · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 8,
+              "weight": 30,
+              "duration": 0
+            },
+            {
+              "reps": 7,
+              "weight": 30,
+              "duration": 0
+            },
+            {
+              "reps": 7,
+              "weight": 30,
+              "duration": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-chest",
+      "name": "Chest Workout",
+      "goal": "Strength",
+      "equipment": "Gym",
+      "daysPerWeek": 1,
+      "exercises": [
+        {
+          "id": "ex-33",
+          "name": "Incline Bench Press · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 6,
+              "weight": 22.5,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 22.5,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 22.5,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-34",
+          "name": "Bench Press · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 5,
+              "weight": 25,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 25,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 25,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-35",
+          "name": "Chest Dip",
+          "category": "Calisthenics",
+          "trackingType": "reps",
+          "setTargets": [
+            {
+              "reps": 6,
+              "weight": 0,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 0,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 0,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-36",
+          "name": "Seated Chest Fly · Machine",
+          "category": "Machines",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 8,
+              "weight": 55,
+              "duration": 0
+            },
+            {
+              "reps": 8,
+              "weight": 55,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 60,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-37",
+          "name": "Standing Chest Press · Cable",
+          "category": "Machines",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 6,
+              "weight": 20,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 20,
+              "duration": 0
+            },
+            {
+              "reps": 6,
+              "weight": 20,
+              "duration": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-abs",
+      "name": "Abs Workout",
+      "goal": "Strength",
+      "equipment": "Home",
+      "daysPerWeek": 1,
+      "exercises": [
+        {
+          "id": "ex-38",
+          "name": "Decline Crunch",
+          "category": "Calisthenics",
+          "trackingType": "reps",
+          "setTargets": [
+            {
+              "reps": 10,
+              "weight": 0,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 0,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 0,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-39",
+          "name": "Ab Wheel",
+          "category": "Calisthenics",
+          "trackingType": "reps",
+          "setTargets": [
+            {
+              "reps": 10,
+              "weight": 0,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 0,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 0,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-40",
+          "name": "Plank",
+          "category": "Isometric Holds",
+          "trackingType": "duration",
+          "setTargets": [
+            {
+              "reps": 0,
+              "weight": 0,
+              "duration": 30
+            },
+            {
+              "reps": 0,
+              "weight": 0,
+              "duration": 30
+            },
+            {
+              "reps": 0,
+              "weight": 0,
+              "duration": 30
+            }
+          ]
+        },
+        {
+          "id": "ex-41",
+          "name": "Hanging Knee Raise",
+          "category": "Calisthenics",
+          "trackingType": "reps",
+          "setTargets": [
+            {
+              "reps": 5,
+              "weight": 0,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 0,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 0,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-42",
+          "name": "Standing Side Bend · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 8,
+              "weight": 20,
+              "duration": 0
+            },
+            {
+              "reps": 8,
+              "weight": 20,
+              "duration": 0
+            },
+            {
+              "reps": 8,
+              "weight": 20,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-43",
+          "name": "Lying Leg Raise",
+          "category": "Calisthenics",
+          "trackingType": "reps",
+          "setTargets": [
+            {
+              "reps": 10,
+              "weight": 0,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 0,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 0,
+              "duration": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-lower",
+      "name": "Lower Body Workout",
+      "goal": "Strength",
+      "equipment": "Gym",
+      "daysPerWeek": 1,
+      "exercises": [
+        {
+          "id": "ex-18",
+          "name": "Side Lunge · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 10,
+              "weight": 30,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 30,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 30,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-19",
+          "name": "Lunge · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 10,
+              "weight": 30,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 30,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 30,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-20",
+          "name": "Jump Squat · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 5,
+              "weight": 30,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 30,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 30,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-16",
+          "name": "Leg Extension · Machine",
+          "category": "Machines",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 10,
+              "weight": 132,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 132,
+              "duration": 0
+            },
+            {
+              "reps": 10,
+              "weight": 132,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-15",
+          "name": "Seated Leg Curl · Machine",
+          "category": "Machines",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 5,
+              "weight": 86,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 86,
+              "duration": 0
+            },
+            {
+              "reps": 5,
+              "weight": 86,
+              "duration": 0
+            }
+          ]
+        },
+        {
+          "id": "ex-17",
+          "name": "Standing Single Leg Calf Raise · Dumbbell",
+          "category": "Free Weights",
+          "trackingType": "weight",
+          "setTargets": [
+            {
+              "reps": 16,
+              "weight": 20,
+              "duration": 0
+            },
+            {
+              "reps": 16,
+              "weight": 20,
+              "duration": 0
+            },
+            {
+              "reps": 16,
+              "weight": 20,
+              "duration": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "lastBackupDate": "2026-12-23",
+  "githubConfig": {
+    "owner": "NikhilNataraj",
+    "repo": "workout-tracker",
+    "path": "workouts.json"
+  },
+  "darkMode": false,
+  "activeWorkout": null,
+  "updatedAt": 1798036583908
+}
