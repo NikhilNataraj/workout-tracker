@@ -3,82 +3,100 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2B343B" />
+  <meta name="description" content="ChalkFit personal workout tracker." />
   <title>ChalkFit — Slate & Clay Fitness Tracker</title>
 
-  <!-- Tailwind CSS CDN -->
+  <!-- Zero-build React setup for simple hosting -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Handwritten Chalk Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
-
-  <!-- React 18 & Babel Standalone (Zero-build hosting for GitHub Pages) -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <style>
-    .font-chalk { font-family: 'Caveat', cursive, sans-serif; }
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
     body { margin: 0; -webkit-font-smoothing: antialiased; }
+    button, input, select { font: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #C85A32; outline-offset: 2px; }
+    button:disabled { cursor: not-allowed; }
+    .font-chalk { font-family: 'Caveat', cursive, sans-serif; }
+    .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+    .subtle-scrollbar { scrollbar-width: thin; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
   <div id="root"></div>
+  <noscript>ChalkFit needs JavaScript enabled to run.</noscript>
 
   <script type="text/babel">
-    const { useState, useEffect, useMemo } = React;
+    const { useState, useEffect, useMemo, useCallback } = React;
 
-    // =========================================================================
-    // 1. INLINE SVG ICONS (Zero external icon library failure risk)
-    // =========================================================================
+    // ---------------------------------------------------------------------
+    // Icons
+    // ---------------------------------------------------------------------
     const Icon = ({ path, className = "w-4 h-4" }) => (
-      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        {path}
-      </svg>
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{path}</svg>
     );
-
     const Icons = {
-      Dumbbell: (p) => <Icon {...p} path={<><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></>} />,
-      Target: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></>} />,
-      Calendar: (p) => <Icon {...p} path={<><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></>} />,
-      BookOpen: (p) => <Icon {...p} path={<><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></>} />,
-      BarChart3: (p) => <Icon {...p} path={<><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></>} />,
-      Flame: (p) => <Icon {...p} path={<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>} />,
-      Shield: (p) => <Icon {...p} path={<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>} />,
-      Play: (p) => <Icon {...p} path={<polygon points="5 3 19 12 5 21 5 3"/>} />,
-      Plus: (p) => <Icon {...p} path={<><path d="M5 12h14"/><path d="M12 5v14"/></>} />,
-      Check: (p) => <Icon {...p} path={<polyline points="20 6 9 17 4 12"/>} />,
-      Trash2: (p) => <Icon {...p} path={<><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></>} />,
-      Search: (p) => <Icon {...p} path={<><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>} />,
-      Sun: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></>} />,
-      Moon: (p) => <Icon {...p} path={<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>} />,
-      CloudUpload: (p) => <Icon {...p} path={<><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></>} />,
-      Trophy: (p) => <Icon {...p} path={<><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></>} />,
-      AlertTriangle: (p) => <Icon {...p} path={<><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></>} />,
-      Sparkles: (p) => <Icon {...p} path={<><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></>} />,
-      Activity: (p) => <Icon {...p} path={<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>} />,
-      Clock: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>} />,
-      Zap: (p) => <Icon {...p} path={<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>} />
+      Dumbbell: p => <Icon {...p} path={<><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></>} />,
+      Target: p => <Icon {...p} path={<><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></>} />,
+      Calendar: p => <Icon {...p} path={<><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></>} />,
+      BookOpen: p => <Icon {...p} path={<><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></>} />,
+      BarChart3: p => <Icon {...p} path={<><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></>} />,
+      Flame: p => <Icon {...p} path={<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>} />,
+      Shield: p => <Icon {...p} path={<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>} />,
+      Play: p => <Icon {...p} path={<polygon points="5 3 19 12 5 21 5 3"/>} />,
+      Plus: p => <Icon {...p} path={<><path d="M5 12h14"/><path d="M12 5v14"/></>} />,
+      Check: p => <Icon {...p} path={<polyline points="20 6 9 17 4 12"/>} />,
+      Trash2: p => <Icon {...p} path={<><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></>} />,
+      Search: p => <Icon {...p} path={<><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>} />,
+      Sun: p => <Icon {...p} path={<><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41-1.41"/></>} />,
+      Moon: p => <Icon {...p} path={<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>} />,
+      CloudUpload: p => <Icon {...p} path={<><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></>} />,
+      CloudDownload: p => <Icon {...p} path={<><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m8 17 4 4 4-4"/></>} />,
+      Trophy: p => <Icon {...p} path={<><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></>} />,
+      AlertTriangle: p => <Icon {...p} path={<><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></>} />,
+      Sparkles: p => <Icon {...p} path={<><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></>} />,
+      Activity: p => <Icon {...p} path={<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>} />,
+      Clock: p => <Icon {...p} path={<><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>} />,
+      Zap: p => <Icon {...p} path={<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>} />,
+      ChevronDown: p => <Icon {...p} path={<polyline points="6 9 12 15 18 9"/>} />,
+      X: p => <Icon {...p} path={<><path d="m18 6-12 12"/><path d="m6 6 12 12"/></>} />,
+      Download: p => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></>} />,
+      RotateCcw: p => <Icon {...p} path={<><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></>} />
     };
 
-    // =========================================================================
-    // 2. DATE, SEED DATA & CONSTANTS
-    // =========================================================================
+    // ---------------------------------------------------------------------
+    // Dates, IDs, Exercise Library & Clean Slate Seed Data (v3)
+    // ---------------------------------------------------------------------
+    const SCHEMA_VERSION = 3;
+
     const formatDateISO = (d) => {
       const year = d.getFullYear();
       const month = String(d.getMonth() + 1).padStart(2, '0');
       const day = String(d.getDate()).padStart(2, '0');
       return `${year}-${month}-${day}`;
     };
-
     const daysAgoISO = (n) => {
       const d = new Date();
       d.setDate(d.getDate() - n);
       return formatDateISO(d);
     };
+    const makeId = (prefix = 'id') => `${prefix}-${(window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`}`;
 
     const EXERCISE_LIBRARY = [
+      // Original core library
       { id: 'ex-1', name: 'Push-Ups', category: 'Calisthenics', trackingType: 'reps', muscle: 'Chest & Triceps', met: 6 },
       { id: 'ex-2', name: 'Pull-Ups', category: 'Calisthenics', trackingType: 'reps', muscle: 'Back & Biceps', met: 8 },
       { id: 'ex-3', name: 'Bodyweight Squats', category: 'Calisthenics', trackingType: 'reps', muscle: 'Quads & Glutes', met: 5.5 },
@@ -90,166 +108,645 @@
       { id: 'ex-9', name: 'Deadlift', category: 'Free Weights', trackingType: 'weight', muscle: 'Posterior Chain', met: 8 },
       { id: 'ex-10', name: 'Lat Pulldown', category: 'Machines', trackingType: 'weight', muscle: 'Back', met: 5 },
       { id: 'ex-11', name: 'Leg Press', category: 'Machines', trackingType: 'weight', muscle: 'Legs', met: 5.5 },
-      { id: 'ex-12', name: 'Jump Rope', category: 'Other', trackingType: 'duration', muscle: 'Full Body / Cardio', met: 10 }
+      { id: 'ex-12', name: 'Jump Rope', category: 'Other', trackingType: 'duration', muscle: 'Full Body / Cardio', met: 10 },
+
+      // Butt & Lower Body
+      { id: 'ex-13', name: 'Split Squat · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Glutes & Quads', met: 6.5 },
+      { id: 'ex-14', name: 'Stiff Leg Deadlift · Smith Machine', category: 'Machines', trackingType: 'weight', muscle: 'Hamstrings & Glutes', met: 6.5 },
+      { id: 'ex-15', name: 'Seated Leg Curl · Machine', category: 'Machines', trackingType: 'weight', muscle: 'Hamstrings', met: 5 },
+      { id: 'ex-16', name: 'Leg Extension · Machine', category: 'Machines', trackingType: 'weight', muscle: 'Quads', met: 5 },
+      { id: 'ex-17', name: 'Standing Single Leg Calf Raise · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Calves', met: 4 },
+      { id: 'ex-18', name: 'Side Lunge · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Quads, Glutes & Adductors', met: 6 },
+      { id: 'ex-19', name: 'Lunge · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Quads & Glutes', met: 6 },
+      { id: 'ex-20', name: 'Jump Squat · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Legs & Power', met: 8 },
+
+      // Arms
+      { id: 'ex-21', name: 'Incline Bicep Curl · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Biceps', met: 4.5 },
+      { id: 'ex-22', name: 'Triceps Extension · Cable', category: 'Machines', trackingType: 'weight', muscle: 'Triceps', met: 4.5 },
+      { id: 'ex-23', name: 'Preacher Curl · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Biceps', met: 4.5 },
+      { id: 'ex-24', name: 'Overhead Triceps Extension · Band', category: 'Other', trackingType: 'weight', muscle: 'Triceps', met: 4.5 },
+      { id: 'ex-25', name: 'Hammer Curl · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Biceps & Forearms', met: 4.5 },
+      { id: 'ex-26', name: 'Wrist Curl · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Forearms', met: 3.5 },
+
+      // Shoulders
+      { id: 'ex-27', name: 'Single Arm Lateral Raise · Cable', category: 'Machines', trackingType: 'weight', muscle: 'Side Delts', met: 4.5 },
+      { id: 'ex-28', name: 'Seated Reverse Fly · Machine', category: 'Machines', trackingType: 'weight', muscle: 'Rear Delts', met: 4.5 },
+      { id: 'ex-29', name: 'Overhead Press · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Shoulders', met: 6 },
+      { id: 'ex-30', name: 'Standing Rear Delt Row · Cable', category: 'Machines', trackingType: 'weight', muscle: 'Rear Delts & Upper Back', met: 5 },
+      { id: 'ex-31', name: 'Bent-over Rear Delt Row · Barbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Rear Delts & Back', met: 6 },
+      { id: 'ex-32', name: 'Shrug · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Traps', met: 4.5 },
+
+      // Chest
+      { id: 'ex-33', name: 'Incline Bench Press · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Upper Chest', met: 6 },
+      { id: 'ex-34', name: 'Bench Press · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Chest', met: 6 },
+      { id: 'ex-35', name: 'Chest Dip', category: 'Calisthenics', trackingType: 'reps', muscle: 'Chest & Triceps', met: 6.5 },
+      { id: 'ex-36', name: 'Seated Chest Fly · Machine', category: 'Machines', trackingType: 'weight', muscle: 'Chest', met: 5 },
+      { id: 'ex-37', name: 'Standing Chest Press · Cable', category: 'Machines', trackingType: 'weight', muscle: 'Chest', met: 5.5 },
+
+      // Abs & Core
+      { id: 'ex-38', name: 'Decline Crunch', category: 'Calisthenics', trackingType: 'reps', muscle: 'Core / Abs', met: 4.5 },
+      { id: 'ex-39', name: 'Ab Wheel', category: 'Calisthenics', trackingType: 'reps', muscle: 'Core', met: 5.5 },
+      { id: 'ex-40', name: 'Plank', category: 'Isometric Holds', trackingType: 'duration', muscle: 'Core', met: 4 },
+      { id: 'ex-41', name: 'Hanging Knee Raise', category: 'Calisthenics', trackingType: 'reps', muscle: 'Lower Abs', met: 5 },
+      { id: 'ex-42', name: 'Standing Side Bend · Dumbbell', category: 'Free Weights', trackingType: 'weight', muscle: 'Obliques', met: 4 },
+      { id: 'ex-43', name: 'Lying Leg Raise', category: 'Calisthenics', trackingType: 'reps', muscle: 'Lower Abs', met: 4.5 }
     ];
 
     const CATEGORIES = ['All', 'Calisthenics', 'Isometric Holds', 'Free Weights', 'Machines', 'Other'];
 
-    const INITIAL_DATA = {
-      workouts: [
-        {
-          id: 'w-1',
-          name: 'Morning Calisthenics',
-          date: daysAgoISO(0),
-          durationMinutes: 42,
-          calories: 310,
-          exercises: [
-            {
-              id: 'ex-1', name: 'Push-Ups', category: 'Calisthenics', trackingType: 'reps',
-              sets: [
-                { reps: 20, weight: 0, duration: 0, completed: true },
-                { reps: 18, weight: 0, duration: 0, completed: true },
-                { reps: 15, weight: 0, duration: 0, completed: true }
-              ]
-            },
-            {
-              id: 'ex-4', name: 'Forearm Plank', category: 'Isometric Holds', trackingType: 'duration',
-              sets: [
-                { reps: 0, weight: 0, duration: 60, completed: true },
-                { reps: 0, weight: 0, duration: 75, completed: true }
-              ]
-            }
-          ]
-        },
-        {
-          id: 'w-2',
-          name: 'Upper Iron Session',
-          date: daysAgoISO(1),
-          durationMinutes: 55,
-          calories: 390,
-          exercises: [
-            {
-              id: 'ex-8', name: 'Dumbbell Bench Press', category: 'Free Weights', trackingType: 'weight',
-              sets: [
-                { reps: 10, weight: 22, duration: 0, completed: true },
-                { reps: 10, weight: 22, duration: 0, completed: true },
-                { reps: 8, weight: 24, duration: 0, completed: true }
-              ]
-            }
-          ]
-        },
-        {
-          id: 'w-3',
-          name: 'Leg Day Foundation',
-          date: daysAgoISO(3),
-          durationMinutes: 50,
-          calories: 420,
-          exercises: [
-            {
-              id: 'ex-7', name: 'Barbell Squat', category: 'Free Weights', trackingType: 'weight',
-              sets: [
-                { reps: 8, weight: 60, duration: 0, completed: true },
-                { reps: 8, weight: 65, duration: 0, completed: true },
-                { reps: 6, weight: 70, duration: 0, completed: true }
-              ]
-            }
-          ]
-        },
-        {
-          id: 'w-4',
-          name: 'Core & Pull Flow',
-          date: daysAgoISO(4),
-          durationMinutes: 35,
-          calories: 250,
-          exercises: [
-            {
-              id: 'ex-2', name: 'Pull-Ups', category: 'Calisthenics', trackingType: 'reps',
-              sets: [
-                { reps: 8, weight: 0, duration: 0, completed: true },
-                { reps: 7, weight: 0, duration: 0, completed: true }
-              ]
-            }
-          ]
-        }
-      ],
-      restDays: [daysAgoISO(2), daysAgoISO(5)],
-      routines: [
-        {
-          id: 'r-1',
-          name: 'Full-Body Bodyweight',
-          goal: 'Strength',
-          equipment: 'Bodyweight',
-          daysPerWeek: 3,
-          exercises: [
-            { id: 'ex-1', name: 'Push-Ups', category: 'Calisthenics', trackingType: 'reps', sets: 3, reps: 15, weight: 0, duration: 0 },
-            { id: 'ex-3', name: 'Bodyweight Squats', category: 'Calisthenics', trackingType: 'reps', sets: 3, reps: 20, weight: 0, duration: 0 },
-            { id: 'ex-4', name: 'Forearm Plank', category: 'Isometric Holds', trackingType: 'duration', sets: 3, reps: 0, weight: 0, duration: 60 }
-          ]
-        },
-        {
-          id: 'r-2',
-          name: 'Slate & Iron Upper',
-          goal: 'Strength',
-          equipment: 'Gym',
-          daysPerWeek: 4,
-          exercises: [
-            { id: 'ex-8', name: 'Dumbbell Bench Press', category: 'Free Weights', trackingType: 'weight', sets: 3, reps: 10, weight: 20, duration: 0 },
-            { id: 'ex-10', name: 'Lat Pulldown', category: 'Machines', trackingType: 'weight', sets: 3, reps: 12, weight: 45, duration: 0 }
-          ]
-        }
-      ],
-      lastBackupDate: daysAgoISO(34),
-      githubConfig: { owner: '', repo: '', path: 'workouts.json', token: '' }
-    };
+    const DEFAULT_ROUTINES = [
+      {
+        id: 'r-butt',
+        name: 'Butt Workout',
+        goal: 'Strength',
+        equipment: 'Gym',
+        daysPerWeek: 1,
+        exercises: [
+          {
+            id: 'ex-13',
+            name: 'Split Squat · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 8, weight: 30, duration: 0 },
+              { reps: 7, weight: 30, duration: 0 },
+              { reps: 6, weight: 30, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-14',
+            name: 'Stiff Leg Deadlift · Smith Machine',
+            category: 'Machines',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 5, weight: 40, duration: 0 },
+              { reps: 5, weight: 40, duration: 0 },
+              { reps: 5, weight: 40, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-15',
+            name: 'Seated Leg Curl · Machine',
+            category: 'Machines',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 6, weight: 86, duration: 0 },
+              { reps: 5, weight: 90, duration: 0 },
+              { reps: 5, weight: 90, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-16',
+            name: 'Leg Extension · Machine',
+            category: 'Machines',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 6, weight: 132, duration: 0 },
+              { reps: 6, weight: 132, duration: 0 },
+              { reps: 6, weight: 132, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-17',
+            name: 'Standing Single Leg Calf Raise · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 10, weight: 25, duration: 0 },
+              { reps: 10, weight: 25, duration: 0 },
+              { reps: 10, weight: 25, duration: 0 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'r-arms',
+        name: 'Arm Workout',
+        goal: 'Strength',
+        equipment: 'Gym',
+        daysPerWeek: 1,
+        exercises: [
+          {
+            id: 'ex-21',
+            name: 'Incline Bicep Curl · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 7, weight: 12.5, duration: 0 },
+              { reps: 7, weight: 12.5, duration: 0 },
+              { reps: 3, weight: 15, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-22',
+            name: 'Triceps Extension · Cable',
+            category: 'Machines',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 6, weight: 12.5, duration: 0 },
+              { reps: 6, weight: 12.5, duration: 0 },
+              { reps: 6, weight: 12.5, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-23',
+            name: 'Preacher Curl · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 6, weight: 10, duration: 0 },
+              { reps: 6, weight: 10, duration: 0 },
+              { reps: 6, weight: 10, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-24',
+            name: 'Overhead Triceps Extension · Band',
+            category: 'Other',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 7, weight: 27.5, duration: 0 },
+              { reps: 7, weight: 27.5, duration: 0 },
+              { reps: 7, weight: 27.5, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-25',
+            name: 'Hammer Curl · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 10, weight: 12.5, duration: 0 },
+              { reps: 10, weight: 12.5, duration: 0 },
+              { reps: 10, weight: 12.5, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-26',
+            name: 'Wrist Curl · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 10, weight: 10, duration: 0 },
+              { reps: 10, weight: 10, duration: 0 },
+              { reps: 10, weight: 10, duration: 0 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'r-shoulders',
+        name: 'Shoulders Workout',
+        goal: 'Strength',
+        equipment: 'Gym',
+        daysPerWeek: 1,
+        exercises: [
+          {
+            id: 'ex-27',
+            name: 'Single Arm Lateral Raise · Cable',
+            category: 'Machines',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 8, weight: 7.5, duration: 0 },
+              { reps: 8, weight: 7.5, duration: 0 },
+              { reps: 8, weight: 7.5, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-28',
+            name: 'Seated Reverse Fly · Machine',
+            category: 'Machines',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 5, weight: 50, duration: 0 },
+              { reps: 5, weight: 50, duration: 0 },
+              { reps: 5, weight: 50, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-29',
+            name: 'Overhead Press · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 5, weight: 20, duration: 0 },
+              { reps: 5, weight: 20, duration: 0 },
+              { reps: 5, weight: 20, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-30',
+            name: 'Standing Rear Delt Row · Cable',
+            category: 'Machines',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 10, weight: 5, duration: 0 },
+              { reps: 10, weight: 5, duration: 0 },
+              { reps: 10, weight: 5, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-31',
+            name: 'Bent-over Rear Delt Row · Barbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 8, weight: 37.5, duration: 0 },
+              { reps: 8, weight: 37.5, duration: 0 },
+              { reps: 8, weight: 37.5, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-32',
+            name: 'Shrug · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 8, weight: 30, duration: 0 },
+              { reps: 7, weight: 30, duration: 0 },
+              { reps: 7, weight: 30, duration: 0 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'r-chest',
+        name: 'Chest Workout',
+        goal: 'Strength',
+        equipment: 'Gym',
+        daysPerWeek: 1,
+        exercises: [
+          {
+            id: 'ex-33',
+            name: 'Incline Bench Press · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 6, weight: 22.5, duration: 0 },
+              { reps: 6, weight: 22.5, duration: 0 },
+              { reps: 6, weight: 22.5, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-34',
+            name: 'Bench Press · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 5, weight: 25, duration: 0 },
+              { reps: 5, weight: 25, duration: 0 },
+              { reps: 5, weight: 25, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-35',
+            name: 'Chest Dip',
+            category: 'Calisthenics',
+            trackingType: 'reps',
+            setTargets: [
+              { reps: 6, weight: 0, duration: 0 },
+              { reps: 6, weight: 0, duration: 0 },
+              { reps: 6, weight: 0, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-36',
+            name: 'Seated Chest Fly · Machine',
+            category: 'Machines',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 8, weight: 55, duration: 0 },
+              { reps: 8, weight: 55, duration: 0 },
+              { reps: 6, weight: 60, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-37',
+            name: 'Standing Chest Press · Cable',
+            category: 'Machines',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 6, weight: 20, duration: 0 },
+              { reps: 6, weight: 20, duration: 0 },
+              { reps: 6, weight: 20, duration: 0 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'r-abs',
+        name: 'Abs Workout',
+        goal: 'Strength',
+        equipment: 'Home',
+        daysPerWeek: 1,
+        exercises: [
+          {
+            id: 'ex-38',
+            name: 'Decline Crunch',
+            category: 'Calisthenics',
+            trackingType: 'reps',
+            setTargets: [
+              { reps: 10, weight: 0, duration: 0 },
+              { reps: 10, weight: 0, duration: 0 },
+              { reps: 10, weight: 0, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-39',
+            name: 'Ab Wheel',
+            category: 'Calisthenics',
+            trackingType: 'reps',
+            setTargets: [
+              { reps: 10, weight: 0, duration: 0 },
+              { reps: 10, weight: 0, duration: 0 },
+              { reps: 10, weight: 0, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-40',
+            name: 'Plank',
+            category: 'Isometric Holds',
+            trackingType: 'duration',
+            setTargets: [
+              { reps: 0, weight: 0, duration: 30 },
+              { reps: 0, weight: 0, duration: 30 },
+              { reps: 0, weight: 0, duration: 30 }
+            ]
+          },
+          {
+            id: 'ex-41',
+            name: 'Hanging Knee Raise',
+            category: 'Calisthenics',
+            trackingType: 'reps',
+            setTargets: [
+              { reps: 5, weight: 0, duration: 0 },
+              { reps: 5, weight: 0, duration: 0 },
+              { reps: 5, weight: 0, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-42',
+            name: 'Standing Side Bend · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 8, weight: 20, duration: 0 },
+              { reps: 8, weight: 20, duration: 0 },
+              { reps: 8, weight: 20, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-43',
+            name: 'Lying Leg Raise',
+            category: 'Calisthenics',
+            trackingType: 'reps',
+            setTargets: [
+              { reps: 10, weight: 0, duration: 0 },
+              { reps: 10, weight: 0, duration: 0 },
+              { reps: 10, weight: 0, duration: 0 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'r-lower',
+        name: 'Lower Body Workout',
+        goal: 'Strength',
+        equipment: 'Gym',
+        daysPerWeek: 1,
+        exercises: [
+          {
+            id: 'ex-18',
+            name: 'Side Lunge · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 10, weight: 30, duration: 0 },
+              { reps: 10, weight: 30, duration: 0 },
+              { reps: 10, weight: 30, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-19',
+            name: 'Lunge · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 10, weight: 30, duration: 0 },
+              { reps: 10, weight: 30, duration: 0 },
+              { reps: 10, weight: 30, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-20',
+            name: 'Jump Squat · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 5, weight: 30, duration: 0 },
+              { reps: 5, weight: 30, duration: 0 },
+              { reps: 5, weight: 30, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-16',
+            name: 'Leg Extension · Machine',
+            category: 'Machines',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 10, weight: 132, duration: 0 },
+              { reps: 10, weight: 132, duration: 0 },
+              { reps: 10, weight: 132, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-15',
+            name: 'Seated Leg Curl · Machine',
+            category: 'Machines',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 5, weight: 86, duration: 0 },
+              { reps: 5, weight: 86, duration: 0 },
+              { reps: 5, weight: 86, duration: 0 }
+            ]
+          },
+          {
+            id: 'ex-17',
+            name: 'Standing Single Leg Calf Raise · Dumbbell',
+            category: 'Free Weights',
+            trackingType: 'weight',
+            setTargets: [
+              { reps: 16, weight: 20, duration: 0 },
+              { reps: 16, weight: 20, duration: 0 },
+              { reps: 16, weight: 20, duration: 0 }
+            ]
+          }
+        ]
+      }
+    ];
 
-    // =========================================================================
-    // 3. INDEXEDDB + LOCALSTORAGE PERSISTENCE
-    // =========================================================================
+    const createInitialData = () => ({
+      schemaVersion: SCHEMA_VERSION,
+      workouts: [],
+      restDays: [],
+      routines: DEFAULT_ROUTINES.map(r => ({
+        ...r,
+        exercises: r.exercises.map(ex => ({
+          ...ex,
+          setTargets: ex.setTargets.map(t => ({ ...t }))
+        }))
+      })),
+      lastBackupDate: null,
+      githubConfig: { owner: '', repo: '', path: 'workouts.json' },
+      darkMode: false,
+      activeWorkout: null,
+      updatedAt: Date.now()
+    });
+
+    const INITIAL_DATA = createInitialData();
+
+    // ---------------------------------------------------------------------
+    // Persistence: IndexedDB with localStorage fallback & v3 clean-slate migration
+    // ---------------------------------------------------------------------
     const DB_NAME = 'SlateClayFitnessDB';
     const STORE_NAME = 'appState';
+    const STORAGE_KEY = 'SlateClayFitnessDB';
+
+    const readLocalState = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (error) { return null; }
+    };
+
+    const openDatabase = () => new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('IndexedDB is unavailable'));
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Could not open local database'));
+      request.onblocked = () => reject(new Error('Local database is blocked by another tab'));
+    });
+
+    const readIndexedState = async () => {
+      const db = await openDatabase();
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const request = tx.objectStore(STORE_NAME).get('data');
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error || new Error('Could not read local database'));
+        });
+      } finally { db.close(); }
+    };
 
     const loadState = async () => {
+      const local = readLocalState();
       try {
-        return await new Promise((resolve) => {
-          const req = indexedDB.open(DB_NAME, 1);
-          req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
-          req.onsuccess = () => {
-            const tx = req.result.transaction(STORE_NAME, 'readonly');
-            const getReq = tx.objectStore(STORE_NAME).get('data');
-            getReq.onsuccess = () => resolve(getReq.result || null);
-            getReq.onerror = () => resolve(null);
-          };
-          req.onerror = () => resolve(null);
-        });
-      } catch {
+        const indexed = await readIndexedState();
+        const indexedTime = Number(indexed && indexed.updatedAt) || 0;
+        const localTime = Number(local && local.updatedAt) || 0;
+        return indexedTime >= localTime && indexed ? indexed : local;
+      } catch (error) { return local; }
+    };
+
+    const saveState = async (state) => {
+      const snapshot = { ...state, schemaVersion: SCHEMA_VERSION, updatedAt: Date.now() };
+      let localSaved = false;
+      let indexedSaved = false;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+        localSaved = true;
+      } catch (error) { /* IndexedDB may still have room. */ }
+      try {
+        const db = await openDatabase();
         try {
-          const raw = localStorage.getItem(DB_NAME);
-          return raw ? JSON.parse(raw) : null;
-        } catch {
-          return null;
-        }
-      }
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).put(snapshot, 'data');
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error || new Error('Could not write local database'));
+            tx.onabort = () => reject(tx.error || new Error('Local database write was aborted'));
+          });
+          indexedSaved = true;
+        } finally { db.close(); }
+      } catch (error) { /* localStorage is the fallback. */ }
+      return localSaved || indexedSaved;
     };
 
-    const saveState = async (data) => {
+    const clearAllPersistedState = async () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* Ignore */ }
       try {
-        localStorage.setItem(DB_NAME, JSON.stringify(data));
-        await new Promise((resolve) => {
-          const req = indexedDB.open(DB_NAME, 1);
-          req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
-          req.onsuccess = () => {
-            const tx = req.result.transaction(STORE_NAME, 'readwrite');
-            tx.objectStore(STORE_NAME).put(data, 'data');
-            tx.oncomplete = () => resolve(true);
-          };
-          req.onerror = () => resolve(false);
-        });
-      } catch {}
+        const db = await openDatabase();
+        try {
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            tx.objectStore(STORE_NAME).clear();
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error || new Error('Could not clear local database'));
+          });
+        } finally { db.close(); }
+      } catch (e) { /* Ignore */ }
     };
 
-    // =========================================================================
-    // 4. CHALKBOARD VISUALS (HAND-DRAWN BORDERS & TALLY MARKS IN SETS OF 5)
-    // =========================================================================
+    const newSetFor = (exercise) => ({
+      reps: exercise.trackingType === 'duration' ? 0 : 10,
+      weight: 0,
+      duration: exercise.trackingType === 'duration' ? 30 : 0,
+      completed: false
+    });
+
+    const makeWorkoutExercise = (exercise, count = 1) => ({
+      id: exercise.id,
+      name: exercise.name,
+      category: exercise.category,
+      trackingType: exercise.trackingType,
+      sets: Array.from({ length: count }, () => newSetFor(exercise))
+    });
+
+    const formatSetTarget = (ex, target) => {
+      if (ex.trackingType === 'duration') return `${Number(target.duration) || 0}s`;
+      if (ex.trackingType === 'weight') return `${Number(target.weight) || 0} kg × ${Number(target.reps) || 0}`;
+      return `${Number(target.reps) || 0} reps`;
+    };
+
+    const normalizeData = (source) => {
+      const input = source && typeof source === 'object' ? source : {};
+      const safeConfig = input.githubConfig && typeof input.githubConfig === 'object' ? input.githubConfig : {};
+      return {
+        schemaVersion: SCHEMA_VERSION,
+        workouts: Array.isArray(input.workouts) ? input.workouts : [],
+        restDays: Array.isArray(input.restDays) ? [...new Set(input.restDays.filter(v => typeof v === 'string'))] : [],
+        routines: Array.isArray(input.routines) ? input.routines : [],
+        lastBackupDate: typeof input.lastBackupDate === 'string' ? input.lastBackupDate : null,
+        githubConfig: {
+          owner: typeof safeConfig.owner === 'string' ? safeConfig.owner : '',
+          repo: typeof safeConfig.repo === 'string' ? safeConfig.repo : '',
+          path: typeof safeConfig.path === 'string' && safeConfig.path.trim() ? safeConfig.path : 'workouts.json'
+        },
+        darkMode: Boolean(input.darkMode),
+        activeWorkout: input.activeWorkout && Array.isArray(input.activeWorkout.exercises) ? input.activeWorkout : null,
+        updatedAt: Number(input.updatedAt) || Date.now()
+      };
+    };
+
+    const validateImport = (value) => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('This file is not a ChalkFit backup.');
+      if (!Array.isArray(value.workouts) || !Array.isArray(value.routines) || !Array.isArray(value.restDays)) {
+        throw new Error('Backup must contain workouts, routines and restDays arrays.');
+      }
+      const invalidWorkout = value.workouts.some(w => !w || typeof w !== 'object' || !Array.isArray(w.exercises));
+      const invalidRoutine = value.routines.some(r => !r || typeof r !== 'object' || !Array.isArray(r.exercises));
+      if (invalidWorkout || invalidRoutine) throw new Error('The backup contains an invalid workout or routine.');
+      return normalizeData(value);
+    };
+
+    // ---------------------------------------------------------------------
+    // Visual accents & progress calculations
+    // ---------------------------------------------------------------------
     function ChalkFrame({ stroke = '#2B343B', opacity = 0.25 }) {
       return (
         <svg className="absolute inset-0 w-full h-full pointer-events-none rounded-[inherit]" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true">
@@ -263,7 +760,6 @@
       const capped = Math.min(count, 25);
       const fullGroups = Math.floor(capped / 5);
       const remainder = capped % 5;
-
       const renderGroup = (lines, key, crossed) => (
         <svg key={key} width={lines * 5 + 8} height={height} viewBox={`0 0 ${lines * 5 + 8} 24`} className="inline-block shrink-0" aria-label={`${crossed ? 5 : lines} tally marks`}>
           {Array.from({ length: lines }).map((_, idx) => {
@@ -273,7 +769,6 @@
           {crossed && <line x1={1} y1={19} x2={lines * 5 + 4} y2={5} stroke={color} strokeWidth={strokeWidth + 0.3} strokeLinecap="round" />}
         </svg>
       );
-
       return (
         <span className="inline-flex items-center gap-1.5 flex-wrap">
           {Array.from({ length: fullGroups }).map((_, i) => renderGroup(4, `g-${i}`, true))}
@@ -283,26 +778,34 @@
       );
     }
 
-    // =========================================================================
-    // 5. GAMIFICATION & STREAK ENGINE
-    // =========================================================================
     function computeStreak(workouts, restDays) {
-      const activeDates = new Set([...workouts.map((w) => w.date), ...restDays]);
+      const activeDates = new Set([...(workouts || []).map(w => w.date), ...(restDays || [])].filter(Boolean));
+      const today = new Date();
+      const todayISO = formatDateISO(today);
+      const cursor = new Date(today);
+      if (!activeDates.has(todayISO)) cursor.setDate(cursor.getDate() - 1);
       let current = 0;
-      for (let i = 0; i < 365; i++) {
-        const d = daysAgoISO(i);
-        if (activeDates.has(d)) current++;
-        else if (i === 0) continue;
-        else break;
+      while (current < 366 && activeDates.has(formatDateISO(cursor))) {
+        current++;
+        cursor.setDate(cursor.getDate() - 1);
       }
-      const longest = Math.max(current, workouts.length > 0 ? Math.min(current + 2, activeDates.size) : 0);
+      const dates = [...activeDates].sort();
+      let longest = 0, run = 0, previous = null;
+      for (const date of dates) {
+        const parsed = new Date(`${date}T00:00:00`);
+        if (Number.isNaN(parsed.getTime())) continue;
+        const day = Math.floor(parsed.getTime() / 86400000);
+        run = previous !== null && day === previous + 1 ? run + 1 : 1;
+        longest = Math.max(longest, run);
+        previous = day;
+      }
       const multiplier = current >= 14 ? 1.5 : current >= 7 ? 1.25 : current >= 3 ? 1.1 : 1.0;
       return { current, longest, multiplier };
     }
 
     function computeGamification(data) {
       const streakStats = computeStreak(data.workouts, data.restDays);
-      const totalXP = Math.round((data.workouts.length * 120 + data.restDays.length * 25 + data.workouts.reduce((s, w) => s + (w.durationMinutes || 0), 0) * 2) * streakStats.multiplier);
+      const totalXP = Math.round(((data.workouts || []).length * 120 + (data.restDays || []).length * 25 + (data.workouts || []).reduce((s, w) => s + (Number(w.durationMinutes) || 0), 0) * 2) * streakStats.multiplier);
       const xpPerLevel = 500;
       const level = Math.floor(totalXP / xpPerLevel) + 1;
       const xpInLevel = totalXP % xpPerLevel;
@@ -312,114 +815,493 @@
       return { level, rank: ranks[Math.min(level - 1, ranks.length - 1)], totalXP, xpInLevel, xpPerLevel, xpToNext, progressPct, streakStats };
     }
 
-    // =========================================================================
-    // 6. MAIN APP
-    // =========================================================================
+    // ---------------------------------------------------------------------
+    // GitHub helpers
+    // ---------------------------------------------------------------------
+    const bytesToBase64 = (bytes) => {
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+      return btoa(binary);
+    };
+    const base64ToText = (value) => {
+      const binary = atob(String(value).replace(/\s/g, ''));
+      const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    };
+    const githubApiPath = (config) => {
+      const path = String(config.path || 'workouts.json').replace(/^\/+|\/+$/g, '');
+      if (!path || path.split('/').some(part => !part || part === '.' || part === '..')) {
+        throw new Error('Enter a valid file path, such as backups/workouts.json.');
+      }
+      return path.split('/').map(encodeURIComponent).join('/');
+    };
+    const githubError = async (response) => {
+      let message = `GitHub returned HTTP ${response.status}.`;
+      try {
+        const body = await response.json();
+        if (body && body.message) message = body.message;
+      } catch (e) { /* Keep status text. */ }
+      if (response.status === 401) return 'GitHub rejected the token. Check that it is valid and has not expired.';
+      if (response.status === 403) return 'GitHub denied access. Check the token permissions and repository access.';
+      if (response.status === 404) return 'Repository or backup file was not found. Check the owner, repository and path.';
+      return message;
+    };
+
+    // ---------------------------------------------------------------------
+    // Custom Confirm Modal (Accessible, keyboard-friendly, no window.confirm)
+    // ---------------------------------------------------------------------
+    function ConfirmModal({ dialog, onClose, theme }) {
+      useEffect(() => {
+        if (!dialog) return;
+        const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [dialog, onClose]);
+
+      if (!dialog) return null;
+      return (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-modal-title"
+          onClick={onClose}
+        >
+          <div
+            className={`w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-4 ${theme.surface}`}
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${dialog.danger ? 'bg-red-500/15 text-red-500' : 'bg-[#C85A32]/15 text-[#C85A32]'}`}>
+                <Icons.AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 id="confirm-modal-title" className="font-bold text-base">{dialog.title}</h3>
+                <p className={`text-xs mt-1 leading-relaxed ${theme.muted}`}>{dialog.message}</p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className={`px-4 py-2 rounded-xl border text-xs font-bold ${theme.surfaceAlt}`}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const action = dialog.onConfirm;
+                  onClose();
+                  if (action) action();
+                }}
+                className={`px-4 py-2 rounded-xl text-xs font-extrabold text-[#FAF9F6] ${dialog.danger ? 'bg-red-600 hover:bg-red-700' : 'bg-[#C85A32] hover:opacity-90'}`}
+              >
+                {dialog.confirmLabel || 'Confirm'}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ---------------------------------------------------------------------
+    // Main Application
+    // ---------------------------------------------------------------------
     function App() {
       const [data, setData] = useState(INITIAL_DATA);
+      const [hydrated, setHydrated] = useState(false);
+      const [saveStatus, setSaveStatus] = useState('Loading saved data…');
       const [tab, setTab] = useState('dashboard');
-      const [darkMode, setDarkMode] = useState(false);
-      const [activeWorkout, setActiveWorkout] = useState(null);
       const [toast, setToast] = useState('');
+      const [confirmDialog, setConfirmDialog] = useState(null);
       const [search, setSearch] = useState('');
       const [category, setCategory] = useState('All');
       const [goal, setGoal] = useState('Strength');
       const [equipment, setEquipment] = useState('Bodyweight');
       const [suggestion, setSuggestion] = useState(null);
-      const [gh, setGh] = useState(INITIAL_DATA.githubConfig);
+      const [ghToken, setGhToken] = useState('');
       const [ghStatus, setGhStatus] = useState('');
+      const [ghBusy, setGhBusy] = useState(false);
+      const [expandedWorkout, setExpandedWorkout] = useState(null);
+      const [expandedRoutine, setExpandedRoutine] = useState(null);
+      const [historySearch, setHistorySearch] = useState('');
 
+      // Load saved state; migrate any schemaVersion < 3 to clean slate v3
       useEffect(() => {
-        loadState().then((saved) => {
-          if (saved && saved.workouts) {
-            setData(saved);
-            if (saved.githubConfig) setGh(saved.githubConfig);
+        let alive = true;
+        (async () => {
+          const saved = await loadState();
+          if (!alive) return;
+          if (saved && Number(saved.schemaVersion) >= SCHEMA_VERSION) {
+            const clean = normalizeData(saved);
+            setData(clean);
+            if (clean.activeWorkout) setTab('workout');
+          } else {
+            const fresh = createInitialData();
+            setData(fresh);
+            await saveState(fresh);
           }
-        });
+          try { setGhToken(sessionStorage.getItem('chalkfit_github_token') || ''); } catch (e) { /* Session storage may be disabled. */ }
+          setHydrated(true);
+        })();
+        return () => { alive = false; };
       }, []);
 
-      useEffect(() => { saveState(data); }, [data]);
+      // Debounced auto-save
+      useEffect(() => {
+        if (!hydrated) return;
+        setSaveStatus('Saving…');
+        const timer = setTimeout(async () => {
+          const saved = await saveState(data);
+          setSaveStatus(saved ? 'Saved on this device' : 'Local save unavailable');
+        }, 250);
+        return () => clearTimeout(timer);
+      }, [data, hydrated]);
 
-      const showToast = (msg) => {
-        setToast(msg);
-        setTimeout(() => setToast(''), 2800);
+      // Toast auto-dismiss
+      useEffect(() => {
+        if (!toast) return;
+        const timer = setTimeout(() => setToast(''), 2800);
+        return () => clearTimeout(timer);
+      }, [toast]);
+
+      const showToast = useCallback((message) => setToast(message), []);
+      const askConfirm = useCallback((config) => setConfirmDialog(config), []);
+
+      const activeWorkout = data.activeWorkout;
+      const darkMode = data.darkMode;
+      const gh = data.githubConfig || { owner: '', repo: '', path: 'workouts.json' };
+
+      const updateActiveWorkout = (updater) => setData(prev => prev.activeWorkout ? ({ ...prev, activeWorkout: typeof updater === 'function' ? updater(prev.activeWorkout) : updater }) : prev);
+      const updateGhConfig = (key, value) => setData(prev => ({ ...prev, githubConfig: { ...prev.githubConfig, [key]: value } }));
+      const updateGhToken = (value) => {
+        setGhToken(value);
+        try {
+          if (value) sessionStorage.setItem('chalkfit_github_token', value);
+          else sessionStorage.removeItem('chalkfit_github_token');
+        } catch (e) {
+          setGhStatus('This browser blocked session storage. The token will not be remembered.');
+        }
       };
 
       const gamification = useMemo(() => computeGamification(data), [data]);
       const daysSinceBackup = useMemo(() => {
         if (!data.lastBackupDate) return 999;
-        return Math.max(0, Math.floor((Date.now() - new Date(data.lastBackupDate).getTime()) / (1000 * 60 * 60 * 24)));
+        const last = new Date(`${data.lastBackupDate}T00:00:00`);
+        if (Number.isNaN(last.getTime())) return 999;
+        return Math.max(0, Math.floor((new Date(`${formatDateISO(new Date())}T00:00:00`).getTime() - last.getTime()) / 86400000));
       }, [data.lastBackupDate]);
 
       const chalkInk = darkMode ? '#FAF9F6' : '#2B343B';
       const clayAccent = darkMode ? '#E07A55' : '#C85A32';
       const theme = darkMode
-        ? { bg: 'bg-[#1F2529] text-[#FAF9F6]', surface: 'bg-[#283036] border-[#FAF9F6]/15', surfaceAlt: 'bg-[#1F2529] border-[#FAF9F6]/15 text-[#FAF9F6]', muted: 'text-[#FAF9F6]/65' }
-        : { bg: 'bg-[#F1F3F5] text-[#2B343B]', surface: 'bg-[#FFFFFF] border-[#2B343B]/15', surfaceAlt: 'bg-[#F6F7F8] border-[#2B343B]/15 text-[#2B343B]', muted: 'text-[#2B343B]/65' };
+        ? { bg: 'bg-[#1F2529] text-[#FAF9F6]', surface: 'bg-[#283036] border-[#FAF9F6]/15', surfaceAlt: 'bg-[#1F2529] border-[#FAF9F6]/15 text-[#FAF9F6]', muted: 'text-[#FAF9F6]/65', field: 'bg-[#1F2529] border-[#FAF9F6]/20 text-[#FAF9F6]' }
+        : { bg: 'bg-[#F1F3F5] text-[#2B343B]', surface: 'bg-[#FFFFFF] border-[#2B343B]/15', surfaceAlt: 'bg-[#F6F7F8] border-[#2B343B]/15 text-[#2B343B]', muted: 'text-[#2B343B]/65', field: 'bg-white border-[#2B343B]/20 text-[#2B343B]' };
 
-      const startBlankWorkout = () => {
-        setActiveWorkout({ name: 'New Chalk Session', exercises: [] });
+      const doStartBlankWorkout = () => {
+        setData(prev => ({
+          ...prev,
+          activeWorkout: { id: makeId('draft'), name: 'New Chalk Session', startedAt: new Date().toISOString(), exercises: [] }
+        }));
         setTab('workout');
       };
 
-      const startRoutine = (r) => {
-        setActiveWorkout({
-          name: r.name,
-          exercises: r.exercises.map((e) => ({
-            id: e.id, name: e.name, category: e.category, trackingType: e.trackingType,
-            sets: Array.from({ length: e.sets || 3 }).map(() => ({ reps: e.reps || 10, weight: e.weight || 0, duration: e.duration || 0, completed: false }))
-          }))
+      const startBlankWorkout = () => {
+        if (activeWorkout) {
+          askConfirm({
+            title: 'Start new workout?',
+            message: 'You have an active workout draft. Starting a blank session will discard it.',
+            confirmLabel: 'Discard & Start',
+            danger: true,
+            onConfirm: doStartBlankWorkout
+          });
+          return;
+        }
+        doStartBlankWorkout();
+      };
+
+      const doStartRoutine = (routine) => {
+        const exercises = routine.exercises.map(ex => {
+          const sets = Array.isArray(ex.setTargets) && ex.setTargets.length > 0
+            ? ex.setTargets.map(t => ({
+                reps: Number(t.reps) || 0,
+                weight: Number(t.weight) || 0,
+                duration: Number(t.duration) || 0,
+                completed: false
+              }))
+            : Array.from({ length: Math.max(1, Number(ex.sets) || 3) }, () => ({
+                reps: Number(ex.reps) || 0,
+                weight: Number(ex.weight) || 0,
+                duration: Number(ex.duration) || 0,
+                completed: false
+              }));
+          return {
+            id: ex.id,
+            name: ex.name,
+            category: ex.category,
+            trackingType: ex.trackingType,
+            sets
+          };
         });
+        setData(prev => ({
+          ...prev,
+          activeWorkout: { id: makeId('draft'), name: routine.name, startedAt: new Date().toISOString(), exercises }
+        }));
         setTab('workout');
+        showToast(`Loaded "${routine.name}"`);
+      };
+
+      const startRoutine = (routine) => {
+        if (activeWorkout) {
+          askConfirm({
+            title: 'Replace active workout?',
+            message: `Replace your current draft ("${activeWorkout.name}") with "${routine.name}"?`,
+            confirmLabel: 'Replace Draft',
+            danger: true,
+            onConfirm: () => doStartRoutine(routine)
+          });
+          return;
+        }
+        doStartRoutine(routine);
+      };
+
+      const addExerciseToWorkout = (exercise) => {
+        const entry = makeWorkoutExercise(exercise);
+        setData(prev => ({
+          ...prev,
+          activeWorkout: prev.activeWorkout
+            ? { ...prev.activeWorkout, exercises: [...prev.activeWorkout.exercises, entry] }
+            : { id: makeId('draft'), name: 'Quick Session', startedAt: new Date().toISOString(), exercises: [entry] }
+        }));
+        setTab('workout');
+        showToast(`${exercise.name} added.`);
       };
 
       const finishWorkout = () => {
         if (!activeWorkout) return;
-        const durationMinutes = Math.max(15, activeWorkout.exercises.length * 15);
+        if (!activeWorkout.exercises.length) {
+          showToast('Add at least one exercise before finishing.');
+          return;
+        }
+        const completedSets = activeWorkout.exercises.reduce((sum, ex) => sum + ex.sets.filter(s => s.completed).length, 0);
+        if (!completedSets) {
+          showToast('Complete at least one set before finishing.');
+          return;
+        }
+        const start = new Date(activeWorkout.startedAt || Date.now()).getTime();
+        const durationMinutes = Math.max(1, Math.round((Date.now() - start) / 60000));
         const entry = {
-          id: `w-${Date.now()}`,
-          name: activeWorkout.name || 'Workout Session',
+          id: makeId('workout'),
+          name: (activeWorkout.name || '').trim() || 'Workout Session',
           date: formatDateISO(new Date()),
           durationMinutes,
           calories: durationMinutes * 7,
-          exercises: activeWorkout.exercises
+          exercises: activeWorkout.exercises.map(ex => ({ ...ex, sets: ex.sets.map(s => ({ ...s })) }))
         };
-        setData((prev) => ({ ...prev, workouts: [entry, ...prev.workouts] }));
-        setActiveWorkout(null);
+        setData(prev => ({
+          ...prev,
+          workouts: [entry, ...prev.workouts],
+          restDays: prev.restDays.filter(day => day !== entry.date),
+          activeWorkout: null
+        }));
         setTab('dashboard');
         showToast(`Logged "${entry.name}" (+120 XP)!`);
       };
 
-      const logRestDay = () => {
-        const today = formatDateISO(new Date());
-        if (data.restDays.includes(today)) return;
-        setData((prev) => ({ ...prev, restDays: [...prev.restDays, today] }));
-        showToast('Rest day shield activated (+25 XP)!');
-      };
-
-      const handleGitHubBackup = async () => {
-        if (!gh.owner || !gh.repo || !gh.token) {
-          setGhStatus('Enter GitHub owner, repo, and Fine-Grained PAT.');
+      const discardWorkout = () => {
+        if (!activeWorkout) return;
+        if (activeWorkout.exercises.length > 0) {
+          askConfirm({
+            title: 'Discard workout draft?',
+            message: 'All exercises and sets in this draft will be permanently removed.',
+            confirmLabel: 'Discard',
+            danger: true,
+            onConfirm: () => {
+              setData(prev => ({ ...prev, activeWorkout: null }));
+              setTab('dashboard');
+              showToast('Draft discarded.');
+            }
+          });
           return;
         }
-        setGhStatus('Pushing snapshot to GitHub...');
-        try {
-          const apiUrl = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${gh.path || 'workouts.json'}`;
-          let sha;
-          const getRes = await fetch(apiUrl, { headers: { Authorization: `Bearer ${gh.token}`, Accept: 'application/vnd.github+json' } });
-          if (getRes.ok) sha = (await getRes.json()).sha;
-          const content = btoa(unescape(encodeURIComponent(JSON.stringify(data, null, 2))));
-          const putRes = await fetch(apiUrl, {
-            method: 'PUT',
-            headers: { Authorization: `Bearer ${gh.token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: `Fitness backup ${formatDateISO(new Date())}`, content, ...(sha ? { sha } : {}) })
-          });
-          if (!putRes.ok) throw new Error(`GitHub API ${putRes.status}`);
-          setData((prev) => ({ ...prev, lastBackupDate: formatDateISO(new Date()), githubConfig: gh }));
-          setGhStatus('Backed up to GitHub successfully!');
-        } catch (err) {
-          setGhStatus(`Backup failed: ${err.message}`);
+        setData(prev => ({ ...prev, activeWorkout: null }));
+        setTab('dashboard');
+      };
+
+      const today = formatDateISO(new Date());
+      const isTodayRest = data.restDays.includes(today);
+      const isTodayWorkout = data.workouts.some(w => w.date === today);
+
+      const logRestDay = () => {
+        if (isTodayWorkout && !isTodayRest) {
+          showToast('You already logged a workout today!');
+          return;
         }
+        setData(prev => ({
+          ...prev,
+          restDays: prev.restDays.includes(today) ? prev.restDays.filter(d => d !== today) : [...prev.restDays, today]
+        }));
+        showToast(isTodayRest ? 'Rest day removed.' : 'Rest day shield activated (+25 XP)!');
+      };
+
+      const saveSuggestedRoutine = () => {
+        if (!suggestion) return;
+        const alreadyExists = data.routines.some(
+          r => r.name.trim().toLowerCase() === suggestion.name.trim().toLowerCase() &&
+               r.equipment.trim().toLowerCase() === suggestion.equipment.trim().toLowerCase()
+        );
+        if (alreadyExists) {
+          showToast('This routine is already saved.');
+          return;
+        }
+        setData(p => ({ ...p, routines: [suggestion, ...p.routines] }));
+        setSuggestion(null);
+        showToast('Routine saved!');
+      };
+
+      const resetAllData = () => {
+        askConfirm({
+          title: 'Reset all data?',
+          message: 'This clears your IndexedDB and localStorage history, XP, streaks, and active draft, and restores the clean slate with the 6 default saved routines. This cannot be undone.',
+          confirmLabel: 'Reset Everything',
+          danger: true,
+          onConfirm: async () => {
+            await clearAllPersistedState();
+            const fresh = createInitialData();
+            setData(fresh);
+            await saveState(fresh);
+            setExpandedWorkout(null);
+            setExpandedRoutine(null);
+            setTab('dashboard');
+            showToast('Clean slate restored with 6 default routines.');
+          }
+        });
+      };
+
+      const exportBackup = () => {
+        const snapshot = { ...data, schemaVersion: SCHEMA_VERSION, updatedAt: Date.now() };
+        const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `chalkfit-backup-${formatDateISO(new Date())}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showToast('Backup file exported.');
+      };
+
+      const importBackupFile = async (event) => {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = '';
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          const imported = validateImport(parsed);
+          askConfirm({
+            title: 'Import backup file?',
+            message: `Replace all current ChalkFit data with this backup (${imported.workouts.length} workouts, ${imported.routines.length} routines)? This cannot be undone.`,
+            confirmLabel: 'Restore Backup',
+            danger: true,
+            onConfirm: () => {
+              setData(imported);
+              setTab(imported.activeWorkout ? 'workout' : 'dashboard');
+              showToast('Backup restored successfully.');
+            }
+          });
+        } catch (error) {
+          showToast(error.message || 'Could not import this backup.');
+        }
+      };
+
+      const requireGitHubCredentials = () => {
+        if (!gh.owner.trim() || !gh.repo.trim() || !ghToken.trim()) throw new Error('Enter your GitHub owner, repository and personal access token.');
+        if (!/^[A-Za-z0-9-]+$/.test(gh.owner.trim()) || !/^[A-Za-z0-9_.-]+$/.test(gh.repo.trim())) throw new Error('Check the GitHub owner and repository name.');
+        return githubApiPath(gh);
+      };
+      const githubHeaders = () => ({ Authorization: `Bearer ${ghToken.trim()}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+
+      const handleGitHubBackup = async () => {
+        if (ghBusy) return;
+        setGhBusy(true);
+        setGhStatus('Connecting to GitHub…');
+        try {
+          const path = requireGitHubCredentials();
+          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(gh.owner.trim())}/${encodeURIComponent(gh.repo.trim())}/contents/${path}`;
+          const getRes = await fetch(apiUrl, { headers: githubHeaders() });
+          let sha;
+          if (getRes.ok) sha = (await getRes.json()).sha;
+          else if (getRes.status !== 404) throw new Error(await githubError(getRes));
+          const snapshot = { ...data, lastBackupDate: today, schemaVersion: SCHEMA_VERSION, updatedAt: Date.now() };
+          const bytes = new TextEncoder().encode(JSON.stringify(snapshot, null, 2));
+          const content = bytesToBase64(bytes);
+          const payload = { message: `ChalkFit backup ${today}`, content, ...(sha ? { sha } : {}) };
+          const putRes = await fetch(apiUrl, { method: 'PUT', headers: { ...githubHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          if (!putRes.ok) throw new Error(await githubError(putRes));
+          setData(prev => ({ ...prev, lastBackupDate: today }));
+          setGhStatus(`Backup completed successfully (${today}).`);
+        } catch (error) { setGhStatus(`Backup failed: ${error.message}`); }
+        finally { setGhBusy(false); }
+      };
+
+      const handleGitHubRestore = async () => {
+        if (ghBusy) return;
+        setGhBusy(true);
+        setGhStatus('Fetching backup from GitHub…');
+        try {
+          const path = requireGitHubCredentials();
+          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(gh.owner.trim())}/${encodeURIComponent(gh.repo.trim())}/contents/${path}`;
+          const response = await fetch(apiUrl, { headers: githubHeaders() });
+          if (!response.ok) throw new Error(await githubError(response));
+          const file = await response.json();
+          if (!file.content) throw new Error('GitHub returned a file without readable content.');
+          const imported = validateImport(JSON.parse(base64ToText(file.content)));
+          setGhStatus('Backup fetched. Confirm restore in the dialog.');
+          askConfirm({
+            title: 'Restore from GitHub?',
+            message: `Replace all current ChalkFit data with the GitHub backup (${imported.workouts.length} workouts, ${imported.routines.length} routines)?`,
+            confirmLabel: 'Restore',
+            danger: true,
+            onConfirm: () => {
+              setData(imported);
+              setTab(imported.activeWorkout ? 'workout' : 'dashboard');
+              setGhStatus('Backup restored from GitHub.');
+              showToast('Backup restored from GitHub.');
+            }
+          });
+        } catch (error) { setGhStatus(`Restore failed: ${error.message}`); }
+        finally { setGhBusy(false); }
+      };
+
+      const deleteWorkout = (workout) => {
+        askConfirm({
+          title: 'Delete workout?',
+          message: `Remove "${workout.name}" (${workout.date}) from your workout history?`,
+          confirmLabel: 'Delete',
+          danger: true,
+          onConfirm: () => {
+            setData(prev => ({ ...prev, workouts: prev.workouts.filter(w => w.id !== workout.id) }));
+            if (expandedWorkout === workout.id) setExpandedWorkout(null);
+            showToast('Workout deleted.');
+          }
+        });
+      };
+
+      const deleteRoutine = (routine) => {
+        askConfirm({
+          title: 'Delete routine?',
+          message: `Remove "${routine.name}" from your saved routines?`,
+          confirmLabel: 'Delete',
+          danger: true,
+          onConfirm: () => {
+            setData(prev => ({ ...prev, routines: prev.routines.filter(r => r.id !== routine.id) }));
+            if (expandedRoutine === routine.id) setExpandedRoutine(null);
+            showToast('Routine deleted.');
+          }
+        });
       };
 
       const navItems = [
@@ -431,187 +1313,384 @@
       ];
 
       const sevenDaysAgo = daysAgoISO(6);
-      const weekWorkouts = data.workouts.filter((w) => w.date >= sevenDaysAgo);
-      const weekMinutes = weekWorkouts.reduce((a, w) => a + (w.durationMinutes || 0), 0);
-      const weekCalories = weekWorkouts.reduce((a, w) => a + (w.calories || 0), 0);
-      const workoutDates = new Set(data.workouts.map((w) => w.date));
+      const weekWorkouts = data.workouts.filter(w => w.date >= sevenDaysAgo && w.date <= today);
+      const weekMinutes = weekWorkouts.reduce((a, w) => a + (Number(w.durationMinutes) || 0), 0);
+      const weekCalories = weekWorkouts.reduce((a, w) => a + (Number(w.calories) || 0), 0);
+      const workoutDates = new Set(data.workouts.map(w => w.date));
       const restDates = new Set(data.restDays);
       const last7 = Array.from({ length: 7 }).map((_, i) => {
-        const d = new Date(); d.setDate(d.getDate() - (6 - i));
+        const d = new Date();
+        d.setDate(d.getDate() - (6 - i));
         const iso = formatDateISO(d);
         return { iso, label: d.toLocaleDateString('en-US', { weekday: 'narrow' }), status: workoutDates.has(iso) ? 'workout' : restDates.has(iso) ? 'rest' : 'empty' };
       });
-      const isTodayRest = data.restDays.includes(formatDateISO(new Date()));
+
+      const filteredExercises = EXERCISE_LIBRARY.filter(ex => (category === 'All' || ex.category === category) && ex.name.toLowerCase().includes(search.trim().toLowerCase()));
+      const filteredWorkouts = data.workouts.filter(w => `${w.name} ${w.date}`.toLowerCase().includes(historySearch.trim().toLowerCase()));
+
+      if (!hydrated) {
+        return (
+          <div className="min-h-screen bg-[#F1F3F5] text-[#2B343B] flex items-center justify-center">
+            <div className="text-center">
+              <div className="font-chalk text-4xl font-bold">ChalkFit</div>
+              <p className="text-xs opacity-60 mt-1">Loading your training board…</p>
+            </div>
+          </div>
+        );
+      }
 
       return (
         <div className={`min-h-screen transition-colors ${theme.bg}`}>
           {/* Header */}
           <header className={`sticky top-0 z-30 border-b backdrop-blur-md ${theme.surface}`}>
             <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#C85A32] text-[#FAF9F6] flex items-center justify-center"><Icons.Dumbbell className="w-5 h-5" /></div>
-                <div>
+              <button
+                type="button"
+                onClick={() => setTab('dashboard')}
+                className="flex items-center gap-2.5 min-w-0 text-left"
+                aria-label="Go to ChalkFit dashboard"
+              >
+                <div className="w-9 h-9 rounded-xl bg-[#C85A32] text-[#FAF9F6] flex items-center justify-center shrink-0"><Icons.Dumbbell className="w-5 h-5" /></div>
+                <div className="min-w-0">
                   <h1 className="font-chalk text-2xl font-bold leading-none">ChalkFit</h1>
                   <p className={`text-[10px] font-bold uppercase tracking-wider ${theme.muted}`}>Slate & Clay</p>
                 </div>
-              </div>
-              <nav className="hidden md:flex items-center gap-1">
+              </button>
+              <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
                 {navItems.map(({ id, label, Icon: NavIcon }) => (
-                  <button key={id} onClick={() => setTab(id)} className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${tab === id ? 'bg-[#2B343B] text-[#FAF9F6]' : 'hover:opacity-75'}`}>
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setTab(id)}
+                    aria-current={tab === id ? 'page' : undefined}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${tab === id ? 'bg-[#2B343B] text-[#FAF9F6]' : 'hover:opacity-75'}`}
+                  >
                     <NavIcon className="w-4 h-4" /> {label}
                   </button>
                 ))}
               </nav>
-              <button onClick={() => setDarkMode((d) => !d)} className={`p-2 rounded-xl border ${theme.surfaceAlt}`} aria-label="Toggle theme">
-                {darkMode ? <Icons.Sun /> : <Icons.Moon />}
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className={`hidden sm:inline text-[10px] ${theme.muted}`} aria-live="polite">{saveStatus}</span>
+                <button
+                  type="button"
+                  onClick={() => setData(prev => ({ ...prev, darkMode: !prev.darkMode }))}
+                  className={`p-2 rounded-xl border ${theme.surfaceAlt}`}
+                  aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
+                  title={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
+                >
+                  {darkMode ? <Icons.Sun /> : <Icons.Moon />}
+                </button>
+              </div>
             </div>
           </header>
 
-          <main className="max-w-6xl mx-auto px-4 py-6 pb-24 md:pb-10 space-y-6">
-            {tab === 'dashboard' && (
-              <>
-                {daysSinceBackup >= 30 && (
-                  <div className="rounded-2xl p-4 border border-[#C85A32]/50 bg-[#C85A32]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative overflow-hidden">
-                    <ChalkFrame stroke={clayAccent} opacity={0.45} />
-                    <div className="flex items-start gap-3 relative z-10">
-                      <Icons.AlertTriangle className="w-5 h-5 text-[#C85A32] shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-sm font-bold text-[#C85A32]">GitHub Backup Reminder ({daysSinceBackup >= 900 ? 'Never backed up' : `${daysSinceBackup} days since last sync`})</p>
-                        <p className={`text-xs mt-0.5 ${theme.muted}`}>Push a snapshot to GitHub to keep your workouts safe.</p>
-                      </div>
+          <main className="max-w-6xl mx-auto px-4 py-6 pb-28 md:pb-10 space-y-6">
+            {/* Dashboard / Board */}
+            {tab === 'dashboard' && <>
+              {daysSinceBackup >= 30 && (
+                <div className="rounded-2xl p-4 border border-[#C85A32]/50 bg-[#C85A32]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative overflow-hidden">
+                  <ChalkFrame stroke={clayAccent} opacity={0.45} />
+                  <div className="flex items-start gap-3 relative z-10">
+                    <Icons.AlertTriangle className="w-5 h-5 text-[#C85A32] shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-sm font-bold text-[#C85A32]">
+                        GitHub Backup Reminder ({daysSinceBackup >= 900 ? 'Never backed up' : `${daysSinceBackup} days since last sync`})
+                      </p>
+                      <p className={`text-xs mt-0.5 ${theme.muted}`}>Push a snapshot to GitHub or export a local backup file.</p>
                     </div>
-                    <button onClick={() => setTab('progress')} className="px-3.5 py-2 rounded-xl bg-[#C85A32] text-[#FAF9F6] text-xs font-extrabold shrink-0 flex items-center gap-1.5 relative z-10">
-                      <Icons.CloudUpload /> Backup Now
-                    </button>
                   </div>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => setTab('progress')}
+                    className="px-3.5 py-2 rounded-xl bg-[#C85A32] text-[#FAF9F6] text-xs font-extrabold shrink-0 flex items-center gap-1.5 relative z-10"
+                  >
+                    <Icons.CloudUpload /> Backup Now
+                  </button>
+                </div>
+              )}
 
-                <div className={`rounded-3xl p-6 border relative overflow-hidden ${theme.surface}`}>
-                  <ChalkFrame stroke={chalkInk} opacity={0.26} />
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 relative z-10">
-                    <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 rounded-2xl bg-[#2B343B] text-[#FAF9F6] flex flex-col items-center justify-center shrink-0">
-                        <span className="text-[10px] font-black uppercase leading-none">LVL</span>
-                        <span className="font-chalk text-3xl font-bold leading-none mt-0.5">{gamification.level}</span>
-                      </div>
-                      <div>
-                        <p className="font-chalk text-lg font-bold text-[#C85A32]">{gamification.rank}</p>
-                        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Slate & Clay Board</h2>
-                        <p className={`text-xs mt-1 ${theme.muted}`}><span className="font-bold text-[#C85A32]">{gamification.totalXP} XP</span> • {gamification.xpToNext} XP to Level {gamification.level + 1}</p>
-                      </div>
+              <div className={`rounded-3xl p-6 border relative overflow-hidden ${theme.surface}`}>
+                <ChalkFrame stroke={chalkInk} opacity={0.26} />
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 relative z-10">
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 rounded-2xl bg-[#2B343B] text-[#FAF9F6] flex flex-col items-center justify-center shrink-0">
+                      <span className="text-[10px] font-black uppercase leading-none">LVL</span>
+                      <span className="font-chalk text-3xl font-bold leading-none mt-0.5">{gamification.level}</span>
                     </div>
-                    <div className="flex flex-wrap gap-2.5">
-                      <button onClick={startBlankWorkout} className="px-5 py-3 rounded-xl bg-[#C85A32] text-[#FAF9F6] font-extrabold text-sm flex items-center gap-2"><Icons.Play /> Start Workout</button>
-                      <button onClick={() => setTab('planner')} className={`px-4 py-3 rounded-xl border font-bold text-sm flex items-center gap-2 ${theme.surfaceAlt}`}><Icons.Sparkles className="w-4 h-4 text-[#C85A32]" /> Suggest Plan</button>
+                    <div>
+                      <p className="font-chalk text-lg font-bold text-[#C85A32]">{gamification.rank}</p>
+                      <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">Slate & Clay Board</h2>
+                      <p className={`text-xs mt-1 ${theme.muted}`}>
+                        <span className="font-bold text-[#C85A32]">{gamification.totalXP} XP</span> • {gamification.xpToNext} XP to Level {gamification.level + 1}
+                      </p>
                     </div>
                   </div>
-                  <div className="mt-5 relative z-10">
-                    <div className="flex justify-between text-[11px] font-bold mb-1.5">
-                      <span className="flex items-center gap-1 text-[#C85A32]"><Icons.Zap className="w-3.5 h-3.5" /> Level Progress</span>
-                      <span className={theme.muted}>{gamification.xpInLevel} / {gamification.xpPerLevel} XP ({gamification.progressPct}%)</span>
-                    </div>
-                    <div className="h-3 rounded-full bg-[#2B343B]/15 overflow-hidden"><div className="h-full rounded-full bg-[#C85A32]" style={{ width: `${gamification.progressPct}%` }} /></div>
+                  <div className="flex flex-wrap gap-2.5">
+                    <button type="button" onClick={startBlankWorkout} className="px-5 py-3 rounded-xl bg-[#C85A32] text-[#FAF9F6] font-extrabold text-sm flex items-center gap-2"><Icons.Play /> Start Workout</button>
+                    <button type="button" onClick={() => setTab('planner')} className={`px-4 py-3 rounded-xl border font-bold text-sm flex items-center gap-2 ${theme.surfaceAlt}`}><Icons.Sparkles className="w-4 h-4 text-[#C85A32]" /> Saved Routines ({data.routines.length})</button>
                   </div>
                 </div>
-
-                <div className={`rounded-3xl p-5 border border-[#C85A32]/35 relative overflow-hidden ${theme.surface}`}>
-                  <ChalkFrame stroke={clayAccent} opacity={0.35} />
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
-                    <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 rounded-2xl bg-[#C85A32]/15 border border-[#C85A32]/35 flex items-center justify-center shrink-0"><Icons.Flame className="w-9 h-9 text-[#C85A32]" /></div>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <span className="font-chalk text-4xl font-bold">{gamification.streakStats.current}</span>
-                          <span className="text-sm font-bold uppercase text-[#C85A32]">Day Streak</span>
-                          <ChalkTallyMarks count={gamification.streakStats.current} color={clayAccent} strokeWidth={2.5} height={22} />
-                        </div>
-                        <p className={`text-xs mt-1 ${theme.muted}`}>Multiplier: <b>{gamification.streakStats.multiplier}x XP</b> • Longest: <b>{gamification.streakStats.longest} days</b></p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {last7.map((d) => (
-                        <div key={d.iso} className="flex flex-col items-center gap-1">
-                          <div className={`w-9 h-9 rounded-xl flex items-center justify-center border ${d.status === 'workout' ? 'bg-[#C85A32] border-[#C85A32] text-[#FAF9F6]' : d.status === 'rest' ? 'bg-[#2B343B] text-[#FAF9F6]' : `${theme.surfaceAlt} opacity-60`}`}>
-                            {d.status === 'workout' ? <span className="font-chalk text-xl font-bold">/</span> : d.status === 'rest' ? <Icons.Shield /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}
-                          </div>
-                          <span className={`text-[10px] font-bold ${theme.muted}`}>{d.label}</span>
-                        </div>
-                      ))}
-                    </div>
-                    <button onClick={logRestDay} disabled={isTodayRest} className={`px-4 py-2.5 rounded-xl text-xs font-extrabold border flex items-center gap-2 shrink-0 ${isTodayRest ? 'opacity-60' : 'bg-[#2B343B] text-[#FAF9F6]'}`}>
-                      <Icons.Shield /> {isTodayRest ? 'Rest Shield Active' : 'Log Rest Day (+25 XP)'}
-                    </button>
+                <div className="mt-5 relative z-10">
+                  <div className="flex justify-between text-[11px] font-bold mb-1.5">
+                    <span className="flex items-center gap-1 text-[#C85A32]"><Icons.Zap className="w-3.5 h-3.5" /> Level Progress</span>
+                    <span className={theme.muted}>{gamification.xpInLevel} / {gamification.xpPerLevel} XP ({gamification.progressPct}%)</span>
+                  </div>
+                  <div className="h-3 rounded-full bg-[#2B343B]/15 overflow-hidden">
+                    <div className="h-full rounded-full bg-[#C85A32] transition-all" style={{ width: `${gamification.progressPct}%` }} />
                   </div>
                 </div>
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {[
-                    { label: 'Workouts (7d)', value: weekWorkouts.length, tally: weekWorkouts.length, Icon: Icons.Activity },
-                    { label: 'Active Minutes (7d)', value: `${weekMinutes}m`, tally: Math.round(weekMinutes / 10), Icon: Icons.Clock },
-                    { label: 'Est. Calories (7d)', value: `${weekCalories} kcal`, tally: Math.round(weekCalories / 100), Icon: Icons.Flame }
-                  ].map((s) => (
-                    <div key={s.label} className={`rounded-2xl p-4 border relative overflow-hidden flex items-center justify-between gap-3 ${theme.surface}`}>
-                      <ChalkFrame stroke={chalkInk} opacity={0.2} />
-                      <div className="flex items-center gap-3.5 relative z-10">
-                        <div className="w-11 h-11 rounded-xl bg-[#C85A32]/12 text-[#C85A32] flex items-center justify-center"><s.Icon className="w-5 h-5" /></div>
-                        <div>
-                          <p className={`text-xs ${theme.muted}`}>{s.label}</p>
-                          <p className="font-chalk text-3xl font-bold leading-none mt-0.5">{s.value}</p>
-                        </div>
-                      </div>
-                      <div className="relative z-10 hidden sm:block"><ChalkTallyMarks count={s.tally} color={clayAccent} strokeWidth={2} height={18} /></div>
+              <div className={`rounded-3xl p-5 border border-[#C85A32]/35 relative overflow-hidden ${theme.surface}`}>
+                <ChalkFrame stroke={clayAccent} opacity={0.35} />
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 rounded-2xl bg-[#C85A32]/15 border border-[#C85A32]/35 flex items-center justify-center shrink-0">
+                      <Icons.Flame className="w-9 h-9 text-[#C85A32]" />
                     </div>
-                  ))}
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="font-chalk text-4xl font-bold">{gamification.streakStats.current}</span>
+                        <span className="text-sm font-bold uppercase text-[#C85A32]">Day Streak</span>
+                        <ChalkTallyMarks count={gamification.streakStats.current} color={clayAccent} strokeWidth={2.5} height={22} />
+                      </div>
+                      <p className={`text-xs mt-1 ${theme.muted}`}>
+                        Multiplier: <b>{gamification.streakStats.multiplier}x XP</b> • Longest: <b>{gamification.streakStats.longest} days</b>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between sm:justify-start gap-2">
+                    {last7.map(d => (
+                      <div key={d.iso} className="flex flex-col items-center gap-1">
+                        <div title={`${d.iso}: ${d.status}`} className={`w-9 h-9 rounded-xl flex items-center justify-center border ${d.status === 'workout' ? 'bg-[#C85A32] border-[#C85A32] text-[#FAF9F6]' : d.status === 'rest' ? 'bg-[#2B343B] text-[#FAF9F6]' : `${theme.surfaceAlt} opacity-60`}`}>
+                          {d.status === 'workout' ? <span className="font-chalk text-xl font-bold">/</span> : d.status === 'rest' ? <Icons.Shield /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}
+                        </div>
+                        <span className={`text-[10px] font-bold ${theme.muted}`}>{d.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={logRestDay}
+                    disabled={isTodayWorkout && !isTodayRest}
+                    title={isTodayWorkout && !isTodayRest ? 'Workout already logged today' : undefined}
+                    className={`px-4 py-2.5 rounded-xl text-xs font-extrabold border flex items-center gap-2 shrink-0 disabled:opacity-45 ${isTodayRest ? theme.surfaceAlt : 'bg-[#2B343B] text-[#FAF9F6]'}`}
+                  >
+                    <Icons.Shield />
+                    {isTodayWorkout && !isTodayRest ? 'Workout Logged Today' : isTodayRest ? 'Remove Rest Day' : 'Log Rest Day (+25 XP)'}
+                  </button>
                 </div>
-              </>
-            )}
+              </div>
 
-            {tab === 'workout' && (
-              activeWorkout ? (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {[
+                  { label: 'Workouts (7d)', value: weekWorkouts.length, tally: weekWorkouts.length, Icon: Icons.Activity },
+                  { label: 'Active Minutes (7d)', value: `${weekMinutes}m`, tally: Math.round(weekMinutes / 10), Icon: Icons.Clock },
+                  { label: 'Est. Calories (7d)', value: `${weekCalories} kcal`, tally: Math.round(weekCalories / 100), Icon: Icons.Flame }
+                ].map(s => (
+                  <div key={s.label} className={`rounded-2xl p-4 border relative overflow-hidden flex items-center justify-between gap-3 ${theme.surface}`}>
+                    <ChalkFrame stroke={chalkInk} opacity={0.2} />
+                    <div className="flex items-center gap-3.5 relative z-10">
+                      <div className="w-11 h-11 rounded-xl bg-[#C85A32]/12 text-[#C85A32] flex items-center justify-center"><s.Icon className="w-5 h-5" /></div>
+                      <div>
+                        <p className={`text-xs ${theme.muted}`}>{s.label}</p>
+                        <p className="font-chalk text-3xl font-bold leading-none mt-0.5">{s.value}</p>
+                      </div>
+                    </div>
+                    <div className="relative z-10 hidden sm:block"><ChalkTallyMarks count={s.tally} color={clayAccent} strokeWidth={2} height={18} /></div>
+                  </div>
+                ))}
+              </div>
+
+              {activeWorkout && (
+                <div className={`rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${theme.surface}`}>
+                  <div>
+                    <p className="font-bold text-sm">Workout draft in progress</p>
+                    <p className={`text-xs ${theme.muted}`}>{activeWorkout.name} • {activeWorkout.exercises.length} exercises. Your draft is saved on this device.</p>
+                  </div>
+                  <button type="button" onClick={() => setTab('workout')} className="px-4 py-2 rounded-xl bg-[#C85A32] text-[#FAF9F6] text-xs font-bold">Resume workout</button>
+                </div>
+              )}
+            </>}
+
+            {/* Workout Logger */}
+            {tab === 'workout' && <>
+              {activeWorkout ? (
                 <div className="space-y-4">
                   <div className={`rounded-3xl p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${theme.surface}`}>
-                    <input value={activeWorkout.name} onChange={(e) => setActiveWorkout((p) => ({ ...p, name: e.target.value }))} className="font-chalk text-3xl font-bold bg-transparent border-b border-dashed border-current/30 focus:outline-none flex-1" />
-                    <div className="flex gap-2">
-                      <button onClick={() => { setActiveWorkout(null); setTab('dashboard'); }} className={`px-3.5 py-2 rounded-xl border text-xs font-bold ${theme.surfaceAlt}`}>Discard</button>
-                      <button onClick={finishWorkout} className="px-4 py-2 rounded-xl bg-[#C85A32] text-[#FAF9F6] text-xs font-extrabold flex items-center gap-1.5"><Icons.Check /> Finish</button>
+                    <div className="flex-1 min-w-0">
+                      <label htmlFor="workout-name" className={`block text-[10px] font-bold uppercase tracking-wide mb-1 ${theme.muted}`}>Workout name</label>
+                      <input
+                        id="workout-name"
+                        value={activeWorkout.name}
+                        onChange={e => updateActiveWorkout(p => ({ ...p, name: e.target.value }))}
+                        className="w-full font-chalk text-3xl font-bold bg-transparent border-b border-dashed border-current/30 focus:outline-none"
+                      />
+                    </div>
+                    <div className="flex gap-2 shrink-0">
+                      <button type="button" onClick={discardWorkout} className={`px-3.5 py-2 rounded-xl border text-xs font-bold ${theme.surfaceAlt}`}>Discard</button>
+                      <button type="button" onClick={finishWorkout} className="px-4 py-2 rounded-xl bg-[#C85A32] text-[#FAF9F6] text-xs font-extrabold flex items-center gap-1.5"><Icons.Check /> Finish</button>
                     </div>
                   </div>
+
+                  {activeWorkout.exercises.length === 0 && (
+                    <div className={`rounded-2xl p-6 border text-center ${theme.surface}`}>
+                      <p className="font-bold">Your workout is empty.</p>
+                      <p className={`text-xs mt-1 ${theme.muted}`}>Add an exercise from the list below or open the full library.</p>
+                    </div>
+                  )}
+
                   {activeWorkout.exercises.map((ex, exIdx) => (
                     <div key={`${ex.id}-${exIdx}`} className={`rounded-2xl p-4 border ${theme.surface}`}>
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-between gap-3 mb-3">
+                        <div className="min-w-0">
                           <h4 className="font-extrabold">{ex.name}</h4>
-                          <ChalkTallyMarks count={ex.sets.filter((s) => s.completed).length} color={clayAccent} strokeWidth={2} height={16} />
+                          <p className={`text-[10px] ${theme.muted}`}>
+                            {ex.category} • {ex.trackingType === 'duration' ? 'Time in seconds' : ex.trackingType === 'weight' ? 'Reps and kg' : 'Repetitions'}
+                          </p>
                         </div>
-                        <button onClick={() => setActiveWorkout((p) => ({ ...p, exercises: p.exercises.filter((_, i) => i !== exIdx) }))} className="text-[#C85A32]"><Icons.Trash2 /></button>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <ChalkTallyMarks count={ex.sets.filter(s => s.completed).length} color={clayAccent} strokeWidth={2} height={16} />
+                          <button
+                            type="button"
+                            onClick={() => updateActiveWorkout(p => ({ ...p, exercises: p.exercises.filter((_, i) => i !== exIdx) }))}
+                            className="text-[#C85A32] p-1"
+                            aria-label={`Remove ${ex.name}`}
+                            title="Remove exercise"
+                          >
+                            <Icons.Trash2 />
+                          </button>
+                        </div>
                       </div>
+
                       <div className="space-y-2">
                         {ex.sets.map((s, si) => (
-                          <div key={si} className="flex flex-wrap items-center gap-2 text-xs">
+                          <div key={si} className="flex flex-wrap items-center gap-2 text-xs rounded-xl bg-black/[0.025] dark:bg-white/[0.025] p-2">
                             <span className="w-12 font-bold opacity-70">Set {si + 1}</span>
                             {ex.trackingType === 'duration' ? (
-                              <input type="number" value={s.duration} onChange={(e) => setActiveWorkout((p) => { const nx = [...p.exercises]; nx[exIdx].sets[si].duration = Number(e.target.value); return { ...p, exercises: nx }; })} className={`w-20 px-2 py-1.5 rounded-lg border text-center font-bold ${theme.surfaceAlt}`} />
+                              <label className="flex items-center gap-1">
+                                <input
+                                  aria-label={`${ex.name} set ${si + 1} duration in seconds`}
+                                  type="number"
+                                  min="0"
+                                  step="1"
+                                  value={s.duration}
+                                  onChange={e => updateActiveWorkout(p => ({
+                                    ...p,
+                                    exercises: p.exercises.map((item, i) => i === exIdx ? {
+                                      ...item,
+                                      sets: item.sets.map((set, j) => j === si ? { ...set, duration: Math.max(0, Number(e.target.value) || 0) } : set)
+                                    } : item)
+                                  }))}
+                                  className={`w-20 px-2 py-1.5 rounded-lg border text-center font-bold ${theme.field}`}
+                                />
+                                <span>sec</span>
+                              </label>
                             ) : (
                               <>
-                                <input type="number" value={s.reps} onChange={(e) => setActiveWorkout((p) => { const nx = [...p.exercises]; nx[exIdx].sets[si].reps = Number(e.target.value); return { ...p, exercises: nx }; })} className={`w-16 px-2 py-1.5 rounded-lg border text-center font-bold ${theme.surfaceAlt}`} /> <span>reps</span>
-                                <input type="number" value={s.weight} onChange={(e) => setActiveWorkout((p) => { const nx = [...p.exercises]; nx[exIdx].sets[si].weight = Number(e.target.value); return { ...p, exercises: nx }; })} className={`w-16 px-2 py-1.5 rounded-lg border text-center font-bold ${theme.surfaceAlt}`} /> <span>kg</span>
+                                {ex.trackingType === 'weight' && (
+                                  <label className="flex items-center gap-1">
+                                    <input
+                                      aria-label={`${ex.name} set ${si + 1} weight in kilograms`}
+                                      type="number"
+                                      min="0"
+                                      step="0.5"
+                                      value={s.weight}
+                                      onChange={e => updateActiveWorkout(p => ({
+                                        ...p,
+                                        exercises: p.exercises.map((item, i) => i === exIdx ? {
+                                          ...item,
+                                          sets: item.sets.map((set, j) => j === si ? { ...set, weight: Math.max(0, Number(e.target.value) || 0) } : set)
+                                        } : item)
+                                      }))}
+                                      className={`w-16 px-2 py-1.5 rounded-lg border text-center font-bold ${theme.field}`}
+                                    />
+                                    <span>kg</span>
+                                  </label>
+                                )}
+                                <label className="flex items-center gap-1">
+                                  <input
+                                    aria-label={`${ex.name} set ${si + 1} reps`}
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    value={s.reps}
+                                    onChange={e => updateActiveWorkout(p => ({
+                                      ...p,
+                                      exercises: p.exercises.map((item, i) => i === exIdx ? {
+                                        ...item,
+                                        sets: item.sets.map((set, j) => j === si ? { ...set, reps: Math.max(0, Number(e.target.value) || 0) } : set)
+                                      } : item)
+                                    }))}
+                                    className={`w-16 px-2 py-1.5 rounded-lg border text-center font-bold ${theme.field}`}
+                                  />
+                                  <span>reps</span>
+                                </label>
                               </>
                             )}
-                            <button onClick={() => setActiveWorkout((p) => { const nx = [...p.exercises]; nx[exIdx].sets[si].completed = !nx[exIdx].sets[si].completed; return { ...p, exercises: nx }; })} className={`ml-auto px-3 py-1.5 rounded-lg font-bold border ${s.completed ? 'bg-[#C85A32] text-[#FAF9F6] border-[#C85A32]' : theme.surfaceAlt}`}>
+                            <button
+                              type="button"
+                              onClick={() => updateActiveWorkout(p => ({
+                                ...p,
+                                exercises: p.exercises.map((item, i) => i === exIdx ? {
+                                  ...item,
+                                  sets: item.sets.map((set, j) => j === si ? { ...set, completed: !set.completed } : set)
+                                } : item)
+                              }))}
+                              className={`ml-auto px-3 py-1.5 rounded-lg font-bold border ${s.completed ? 'bg-[#C85A32] text-[#FAF9F6] border-[#C85A32]' : theme.surfaceAlt}`}
+                            >
                               {s.completed ? 'Done' : 'Check'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateActiveWorkout(p => ({
+                                ...p,
+                                exercises: p.exercises.map((item, i) => i === exIdx ? {
+                                  ...item,
+                                  sets: item.sets.filter((_, j) => j !== si)
+                                } : item)
+                              }))}
+                              disabled={ex.sets.length <= 1}
+                              className={`p-1 ${theme.muted} disabled:opacity-25`}
+                              aria-label={`Remove set ${si + 1}`}
+                              title="Remove set"
+                            >
+                              <Icons.X className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         ))}
                       </div>
-                      <button onClick={() => setActiveWorkout((p) => { const nx = [...p.exercises]; nx[exIdx].sets.push({ reps: 10, weight: 0, duration: 45, completed: false }); return { ...p, exercises: nx }; })} className={`mt-3 px-3 py-1.5 rounded-lg border text-xs font-bold ${theme.surfaceAlt}`}>+ Add Set</button>
+
+                      <button
+                        type="button"
+                        onClick={() => updateActiveWorkout(p => ({
+                          ...p,
+                          exercises: p.exercises.map((item, i) => {
+                            if (i !== exIdx) return item;
+                            const last = item.sets[item.sets.length - 1];
+                            const nextSet = last
+                              ? { reps: last.reps, weight: last.weight, duration: last.duration, completed: false }
+                              : newSetFor(item);
+                            return { ...item, sets: [...item.sets, nextSet] };
+                          })
+                        }))}
+                        className={`mt-3 px-3 py-1.5 rounded-lg border text-xs font-bold ${theme.surfaceAlt}`}
+                      >
+                        <Icons.Plus className="inline w-3 h-3 mr-1" />Add Set
+                      </button>
                     </div>
                   ))}
+
                   <div className={`rounded-2xl p-4 border ${theme.surface}`}>
-                    <p className="text-xs font-bold mb-2">Quick-add exercise:</p>
+                    <div className="flex items-center justify-between gap-3 mb-3">
+                      <p className="text-xs font-bold">Quick add exercise</p>
+                      <button type="button" onClick={() => setTab('library')} className="text-xs font-bold text-[#C85A32]">Open full library ({EXERCISE_LIBRARY.length})</button>
+                    </div>
                     <div className="flex flex-wrap gap-2">
-                      {EXERCISE_LIBRARY.slice(0, 8).map((ex) => (
-                        <button key={ex.id} onClick={() => setActiveWorkout((p) => ({ ...p, exercises: [...p.exercises, { ...ex, sets: [{ reps: 10, weight: 0, duration: 45, completed: false }] }] }))} className={`px-3 py-1.5 rounded-xl border text-xs font-bold ${theme.surfaceAlt}`}>+ {ex.name}</button>
+                      {EXERCISE_LIBRARY.slice(0, 12).map(ex => (
+                        <button key={ex.id} type="button" onClick={() => addExerciseToWorkout(ex)} className={`px-3 py-1.5 rounded-xl border text-xs font-bold ${theme.surfaceAlt}`}>
+                          <Icons.Plus className="inline w-3 h-3 mr-1" />{ex.name}
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -619,105 +1698,351 @@
               ) : (
                 <div className={`rounded-3xl p-10 border text-center ${theme.surface}`}>
                   <h3 className="font-chalk text-3xl font-bold mb-2">Ready to train?</h3>
-                  <button onClick={startBlankWorkout} className="px-5 py-3 rounded-xl bg-[#C85A32] text-[#FAF9F6] text-sm font-extrabold">Start Blank Workout</button>
+                  <p className={`text-xs mb-4 ${theme.muted}`}>Start a blank session or choose one of your {data.routines.length} saved routines.</p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <button type="button" onClick={startBlankWorkout} className="px-5 py-3 rounded-xl bg-[#C85A32] text-[#FAF9F6] text-sm font-extrabold">Start Blank Workout</button>
+                    <button type="button" onClick={() => setTab('planner')} className={`px-5 py-3 rounded-xl border text-sm font-bold ${theme.surfaceAlt}`}>Choose a Routine</button>
+                  </div>
                 </div>
-              )
-            )}
+              )}
+            </>}
 
+            {/* Planner / Saved Routines */}
             {tab === 'planner' && (
               <div className="space-y-5">
                 <div className={`rounded-3xl p-5 border ${theme.surface}`}>
                   <h2 className="font-chalk text-3xl font-bold mb-3">Smart Routine Suggester</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <select value={goal} onChange={(e) => setGoal(e.target.value)} className={`px-3 py-2.5 rounded-xl border text-sm font-bold ${theme.surfaceAlt}`}><option>Strength</option><option>Fat Loss</option><option>Endurance</option></select>
-                    <select value={equipment} onChange={(e) => setEquipment(e.target.value)} className={`px-3 py-2.5 rounded-xl border text-sm font-bold ${theme.surfaceAlt}`}><option>Bodyweight</option><option>Home</option><option>Gym</option></select>
-                    <button onClick={() => {
-                      const picks = EXERCISE_LIBRARY.filter((ex) => equipment === 'Bodyweight' ? ex.category === 'Calisthenics' || ex.category === 'Isometric Holds' : equipment === 'Home' ? ex.category !== 'Machines' : true).slice(0, 4);
-                      setSuggestion({ id: `r-${Date.now()}`, name: `${goal} (${equipment}) Plan`, goal, equipment, exercises: picks.map((p) => ({ ...p, sets: 3, reps: 10, weight: 0, duration: 45 })) });
-                    }} className="px-4 py-2.5 rounded-xl bg-[#C85A32] text-[#FAF9F6] text-sm font-extrabold">Generate Routine</button>
+                    <label className="text-xs font-bold">
+                      Goal
+                      <select value={goal} onChange={e => setGoal(e.target.value)} className={`mt-1 w-full px-3 py-2.5 rounded-xl border text-sm font-bold ${theme.field}`}>
+                        <option>Strength</option>
+                        <option>Fat Loss</option>
+                        <option>Endurance</option>
+                      </select>
+                    </label>
+                    <label className="text-xs font-bold">
+                      Equipment
+                      <select value={equipment} onChange={e => setEquipment(e.target.value)} className={`mt-1 w-full px-3 py-2.5 rounded-xl border text-sm font-bold ${theme.field}`}>
+                        <option>Bodyweight</option>
+                        <option>Home</option>
+                        <option>Gym</option>
+                      </select>
+                    </label>
+                    <div className="flex items-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const picks = EXERCISE_LIBRARY.filter(ex =>
+                            equipment === 'Bodyweight'
+                              ? ['Calisthenics', 'Isometric Holds'].includes(ex.category)
+                              : equipment === 'Home'
+                                ? ex.category !== 'Machines'
+                                : true
+                          ).slice(0, 4);
+                          setSuggestion({
+                            id: makeId('routine'),
+                            name: `${goal} (${equipment}) Plan`,
+                            goal,
+                            equipment,
+                            daysPerWeek: 3,
+                            exercises: picks.map(ex => ({
+                              ...ex,
+                              setTargets: Array.from({ length: 3 }, () => ({
+                                reps: ex.trackingType === 'duration' ? 0 : 10,
+                                weight: 0,
+                                duration: ex.trackingType === 'duration' ? 45 : 0
+                              }))
+                            }))
+                          });
+                        }}
+                        className="w-full px-4 py-2.5 rounded-xl bg-[#C85A32] text-[#FAF9F6] text-sm font-extrabold"
+                      >
+                        Generate Routine
+                      </button>
+                    </div>
                   </div>
                   {suggestion && (
-                    <div className={`mt-4 rounded-2xl p-4 border flex flex-wrap items-center justify-between gap-2 ${theme.surfaceAlt}`}>
-                      <div><h4 className="font-bold text-sm">{suggestion.name}</h4><p className={`text-xs ${theme.muted}`}>{suggestion.exercises.map((e) => e.name).join(' • ')}</p></div>
-                      <button onClick={() => { setData((p) => ({ ...p, routines: [suggestion, ...p.routines] })); showToast('Saved routine!'); }} className="px-3 py-1.5 rounded-lg bg-[#2B343B] text-[#FAF9F6] text-xs font-bold">Save</button>
+                    <div className={`mt-4 rounded-2xl p-4 border flex flex-wrap items-center justify-between gap-3 ${theme.surfaceAlt}`}>
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-sm">{suggestion.name}</h4>
+                        <p className={`text-xs ${theme.muted}`}>{suggestion.exercises.map(e => e.name).join(' • ')}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={saveSuggestedRoutine} className="px-3 py-1.5 rounded-lg bg-[#2B343B] text-[#FAF9F6] text-xs font-bold">Save Routine</button>
+                        <button type="button" onClick={() => setSuggestion(null)} className={`px-3 py-1.5 rounded-lg border text-xs font-bold ${theme.surfaceAlt}`}>Dismiss</button>
+                      </div>
                     </div>
                   )}
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {data.routines.map((r) => (
-                    <div key={r.id} className={`rounded-2xl p-4 border flex items-center justify-between ${theme.surface}`}>
-                      <div><h4 className="font-bold">{r.name}</h4><p className={`text-xs ${theme.muted}`}>{r.goal} • {r.equipment}</p></div>
-                      <button onClick={() => startRoutine(r)} className="px-3.5 py-2 rounded-xl bg-[#C85A32] text-[#FAF9F6] text-xs font-bold">Start</button>
+
+                <div>
+                  <div className="flex items-center justify-between gap-3 mb-3">
+                    <h3 className="font-chalk text-2xl font-bold">Saved Routines</h3>
+                    <span className={`text-xs ${theme.muted}`}>{data.routines.length} routines</span>
+                  </div>
+                  {data.routines.length === 0 ? (
+                    <div className={`rounded-2xl p-6 border text-sm ${theme.surface} ${theme.muted}`}>
+                      No saved routines yet. Generate one above or restore the defaults from Progress → Reset All Data.
                     </div>
-                  ))}
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {data.routines.map(r => {
+                        const isExpanded = expandedRoutine === r.id;
+                        return (
+                          <div key={r.id} className={`rounded-2xl border overflow-hidden ${theme.surface}`}>
+                            <div className="p-4 flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <h4 className="font-bold">{r.name}</h4>
+                                <p className={`text-xs ${theme.muted}`}>{r.goal} • {r.equipment} • {r.exercises.length} exercises</p>
+                                <p className={`text-xs mt-2 ${theme.muted}`}>{r.exercises.map(e => e.name).join(' · ')}</p>
+                              </div>
+                              <div className="flex flex-col gap-2 shrink-0">
+                                <button type="button" onClick={() => startRoutine(r)} className="px-3.5 py-2 rounded-xl bg-[#C85A32] text-[#FAF9F6] text-xs font-bold">Start</button>
+                                <button type="button" onClick={() => deleteRoutine(r)} className={`px-3 py-1.5 rounded-lg border text-xs font-bold ${theme.surfaceAlt}`} aria-label={`Delete ${r.name}`}>
+                                  <Icons.Trash2 className="inline w-3 h-3 mr-1" />Delete
+                                </button>
+                              </div>
+                            </div>
+                            <div className="border-t border-current/10 px-4 py-2 flex justify-between items-center">
+                              <button
+                                type="button"
+                                onClick={() => setExpandedRoutine(isExpanded ? null : r.id)}
+                                aria-expanded={isExpanded}
+                                className={`text-xs font-bold flex items-center gap-1 ${theme.muted} hover:opacity-100`}
+                              >
+                                <Icons.ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                                {isExpanded ? 'Hide set targets' : 'Preview sets'}
+                              </button>
+                            </div>
+                            {isExpanded && (
+                              <div className="border-t border-current/10 p-4 space-y-2.5 bg-black/[0.015] dark:bg-white/[0.015]">
+                                {r.exercises.map((ex, i) => {
+                                  const targets = Array.isArray(ex.setTargets) && ex.setTargets.length > 0
+                                    ? ex.setTargets
+                                    : Array.from({ length: Math.max(1, Number(ex.sets) || 3) }, () => ({ reps: ex.reps || 0, weight: ex.weight || 0, duration: ex.duration || 0 }));
+                                  return (
+                                    <div key={`${ex.id}-${i}`} className="text-xs">
+                                      <p className="font-bold">{ex.name}</p>
+                                      <div className="flex flex-wrap gap-1.5 mt-1">
+                                        {targets.map((t, si) => (
+                                          <span key={si} className={`px-2 py-0.5 rounded-lg border text-[11px] font-medium ${theme.surfaceAlt}`}>
+                                            S{si + 1}: {formatSetTarget(ex, t)}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
 
+            {/* Exercise Library */}
             {tab === 'library' && (
               <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row justify-between gap-3">
                   <h2 className="font-chalk text-3xl font-bold">Exercise Library</h2>
-                  <input placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} className={`px-3 py-2 rounded-xl border text-sm ${theme.surface}`} />
+                  <div className="relative">
+                    <Icons.Search className={`absolute left-3 top-1/2 -translate-y-1/2 ${theme.muted}`} />
+                    <input
+                      aria-label="Search exercises"
+                      placeholder="Search exercises…"
+                      value={search}
+                      onChange={e => setSearch(e.target.value)}
+                      className={`w-full sm:w-64 pl-9 pr-3 py-2 rounded-xl border text-sm ${theme.field}`}
+                    />
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {CATEGORIES.map((c) => <button key={c} onClick={() => setCategory(c)} className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${category === c ? 'bg-[#2B343B] text-[#FAF9F6]' : theme.surface}`}>{c}</button>)}
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {EXERCISE_LIBRARY.filter((e) => (category === 'All' || e.category === category) && e.name.toLowerCase().includes(search.toLowerCase())).map((ex) => (
-                    <div key={ex.id} className={`rounded-2xl p-4 border flex flex-col justify-between gap-3 ${theme.surface}`}>
-                      <div><span className="text-[10px] font-bold uppercase text-[#C85A32]">{ex.category}</span><h4 className="font-extrabold">{ex.name}</h4><p className={`text-xs ${theme.muted}`}>{ex.muscle}</p></div>
-                      <button onClick={() => { setActiveWorkout((p) => p ? { ...p, exercises: [...p.exercises, { ...ex, sets: [{ reps: 10, weight: 0, duration: 45, completed: false }] }] } : { name: 'Quick Session', exercises: [{ ...ex, sets: [{ reps: 10, weight: 0, duration: 45, completed: false }] }] }); setTab('workout'); }} className={`px-3 py-2 rounded-xl border text-xs font-bold ${theme.surfaceAlt}`}>+ Add to Workout</button>
-                    </div>
+                  {CATEGORIES.map(c => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setCategory(c)}
+                      aria-pressed={category === c}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${category === c ? 'bg-[#2B343B] text-[#FAF9F6]' : theme.surface}`}
+                    >
+                      {c}
+                    </button>
                   ))}
                 </div>
+                {filteredExercises.length === 0 ? (
+                  <div className={`rounded-2xl p-6 border text-sm ${theme.surface} ${theme.muted}`}>No exercises match your search.</div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {filteredExercises.map(ex => (
+                      <div key={ex.id} className={`rounded-2xl p-4 border flex flex-col justify-between gap-3 ${theme.surface}`}>
+                        <div>
+                          <span className="text-[10px] font-bold uppercase text-[#C85A32]">{ex.category}</span>
+                          <h4 className="font-extrabold">{ex.name}</h4>
+                          <p className={`text-xs ${theme.muted}`}>{ex.muscle}</p>
+                          <p className={`text-[10px] mt-1 ${theme.muted}`}>
+                            {ex.trackingType === 'duration' ? 'Tracked by time' : ex.trackingType === 'weight' ? 'Tracked by reps and weight' : 'Tracked by reps'}
+                          </p>
+                        </div>
+                        <button type="button" onClick={() => addExerciseToWorkout(ex)} className={`px-3 py-2 rounded-xl border text-xs font-bold ${theme.surfaceAlt}`}>
+                          <Icons.Plus className="inline w-3 h-3 mr-1" />Add to Workout
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
+            {/* Progress & Backup */}
             {tab === 'progress' && (
               <div className="space-y-5">
                 <div className={`rounded-3xl p-5 border ${theme.surface}`}>
-                  <div className="flex justify-between flex-wrap gap-2 mb-3">
-                    <h3 className="font-chalk text-2xl font-bold">Manual GitHub Backup</h3>
-                    <span className={`text-xs ${theme.muted}`}>Last backup: {data.lastBackupDate || 'Never'}</span>
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-4">
+                    <div>
+                      <h3 className="font-chalk text-2xl font-bold">Backup & Data Recovery</h3>
+                      <p className={`text-xs ${theme.muted}`}>Last GitHub backup: {data.lastBackupDate || 'Never'}</p>
+                    </div>
+                    <span className={`text-[10px] ${theme.muted}`}>Local status: {saveStatus}</span>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <input placeholder="GitHub Owner" value={gh.owner} onChange={(e) => setGh((p) => ({ ...p, owner: e.target.value }))} className={`px-3 py-2 rounded-xl border text-xs ${theme.surfaceAlt}`} />
-                    <input placeholder="Repo Name" value={gh.repo} onChange={(e) => setGh((p) => ({ ...p, repo: e.target.value }))} className={`px-3 py-2 rounded-xl border text-xs ${theme.surfaceAlt}`} />
-                    <input placeholder="workouts.json" value={gh.path} onChange={(e) => setGh((p) => ({ ...p, path: e.target.value }))} className={`px-3 py-2 rounded-xl border text-xs ${theme.surfaceAlt}`} />
-                    <input type="password" placeholder="Fine-Grained PAT" value={gh.token} onChange={(e) => setGh((p) => ({ ...p, token: e.target.value }))} className={`px-3 py-2 rounded-xl border text-xs ${theme.surfaceAlt}`} />
+                  <div className="flex flex-wrap gap-2 mb-5">
+                    <button type="button" onClick={exportBackup} className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 ${theme.surfaceAlt}`}>
+                      <Icons.Download /> Export JSON
+                    </button>
+                    <label className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer ${theme.surfaceAlt}`}>
+                      <Icons.CloudDownload /> Import JSON
+                      <input type="file" accept="application/json,.json" onChange={importBackupFile} className="hidden" />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={resetAllData}
+                      className="px-3.5 py-2 rounded-xl border border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-extrabold flex items-center gap-1.5 sm:ml-auto"
+                    >
+                      <Icons.RotateCcw /> Reset All Data
+                    </button>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <button onClick={handleGitHubBackup} className="px-4 py-2 rounded-xl bg-[#C85A32] text-[#FAF9F6] text-xs font-extrabold flex items-center gap-1.5"><Icons.CloudUpload /> Push Backup to GitHub</button>
-                    {ghStatus && <span className="text-xs font-bold text-[#C85A32]">{ghStatus}</span>}
+
+                  <div className="border-t border-current/10 pt-4">
+                    <div className="flex justify-between gap-3 items-center mb-3">
+                      <h4 className="font-bold text-sm">GitHub Backup</h4>
+                      <span className={`text-[10px] ${theme.muted}`}>Personal access token required</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      <label className="text-[10px] font-bold">
+                        GitHub Owner
+                        <input aria-label="GitHub owner" autoComplete="username" placeholder="owner" value={gh.owner} onChange={e => updateGhConfig('owner', e.target.value)} className={`mt-1 w-full px-3 py-2 rounded-xl border text-xs ${theme.field}`} />
+                      </label>
+                      <label className="text-[10px] font-bold">
+                        Repository
+                        <input aria-label="GitHub repository" placeholder="repository" value={gh.repo} onChange={e => updateGhConfig('repo', e.target.value)} className={`mt-1 w-full px-3 py-2 rounded-xl border text-xs ${theme.field}`} />
+                      </label>
+                      <label className="text-[10px] font-bold">
+                        Backup file path
+                        <input aria-label="GitHub backup file path" placeholder="backups/workouts.json" value={gh.path} onChange={e => updateGhConfig('path', e.target.value)} className={`mt-1 w-full px-3 py-2 rounded-xl border text-xs ${theme.field}`} />
+                      </label>
+                      <label className="text-[10px] font-bold">
+                        Fine-grained PAT
+                        <input aria-label="GitHub personal access token" type="password" autoComplete="off" placeholder="ghp_…" value={ghToken} onChange={e => updateGhToken(e.target.value)} className={`mt-1 w-full px-3 py-2 rounded-xl border text-xs ${theme.field}`} />
+                      </label>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <button type="button" onClick={handleGitHubBackup} disabled={ghBusy} className="px-4 py-2 rounded-xl bg-[#C85A32] text-[#FAF9F6] text-xs font-extrabold flex items-center gap-1.5 disabled:opacity-50">
+                        <Icons.CloudUpload />{ghBusy ? 'Working…' : 'Push Backup to GitHub'}
+                      </button>
+                      <button type="button" onClick={handleGitHubRestore} disabled={ghBusy} className={`px-4 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 ${theme.surfaceAlt}`}>
+                        <Icons.CloudDownload />Restore from GitHub
+                      </button>
+                      <button type="button" onClick={() => updateGhToken('')} disabled={!ghToken || ghBusy} className={`px-3 py-2 rounded-xl border text-xs font-bold disabled:opacity-40 ${theme.surfaceAlt}`}>
+                        Clear token
+                      </button>
+                    </div>
+                    {ghStatus && <p role="status" aria-live="polite" className="text-xs font-bold text-[#C85A32] mt-3 break-words">{ghStatus}</p>}
+                    <p className={`text-[11px] mt-3 leading-relaxed ${theme.muted}`}>
+                      Use a fine-grained token restricted to this repository with Contents: Read and write permission. The token is held in this browser session only and is never included in exported or GitHub backup files.
+                    </p>
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <h3 className="font-chalk text-2xl font-bold">Workout History</h3>
-                  {data.workouts.map((w) => (
-                    <div key={w.id} className={`rounded-2xl p-4 border flex items-center justify-between ${theme.surface}`}>
-                      <div><h4 className="font-bold text-sm">{w.name}</h4><p className={`text-xs ${theme.muted}`}>{w.date} • {w.durationMinutes}m • {w.calories} kcal</p></div>
-                      <ChalkTallyMarks count={w.exercises.length} color={clayAccent} strokeWidth={2} height={16} />
+                <div className="space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h3 className="font-chalk text-2xl font-bold">Workout History</h3>
+                    <input
+                      aria-label="Search workout history"
+                      placeholder="Search name or date…"
+                      value={historySearch}
+                      onChange={e => setHistorySearch(e.target.value)}
+                      className={`px-3 py-2 rounded-xl border text-xs ${theme.field} sm:w-56`}
+                    />
+                  </div>
+                  {filteredWorkouts.length === 0 ? (
+                    <div className={`rounded-2xl p-6 border text-sm ${theme.surface} ${theme.muted}`}>
+                      No workouts logged yet. Complete a session to see it here!
                     </div>
-                  ))}
+                  ) : (
+                    filteredWorkouts.map(w => (
+                      <div key={w.id} className={`rounded-2xl border ${theme.surface}`}>
+                        <div className="p-4 flex items-center justify-between gap-3">
+                          <button type="button" onClick={() => setExpandedWorkout(expandedWorkout === w.id ? null : w.id)} aria-expanded={expandedWorkout === w.id} className="flex-1 min-w-0 text-left">
+                            <h4 className="font-bold text-sm truncate">{w.name}</h4>
+                            <p className={`text-xs ${theme.muted}`}>{w.date} • {w.durationMinutes || 0}m • {w.calories || 0} kcal • {(w.exercises || []).length} exercises</p>
+                          </button>
+                          <ChalkTallyMarks count={(w.exercises || []).length} color={clayAccent} strokeWidth={2} height={16} />
+                          <button type="button" onClick={() => deleteWorkout(w)} className="text-[#C85A32] p-2" aria-label={`Delete ${w.name}`} title="Delete workout"><Icons.Trash2 /></button>
+                          <button type="button" onClick={() => setExpandedWorkout(expandedWorkout === w.id ? null : w.id)} className={`p-2 ${theme.muted}`} aria-label={expandedWorkout === w.id ? 'Collapse workout details' : 'Expand workout details'}>
+                            <Icons.ChevronDown className={`transition-transform ${expandedWorkout === w.id ? 'rotate-180' : ''}`} />
+                          </button>
+                        </div>
+                        {expandedWorkout === w.id && (
+                          <div className="border-t border-current/10 p-4 space-y-3">
+                            {(w.exercises || []).map((ex, idx) => (
+                              <div key={`${ex.id}-${idx}`}>
+                                <p className="text-xs font-bold">{ex.name}</p>
+                                <div className={`mt-1 flex flex-wrap gap-2 text-[11px] ${theme.muted}`}>
+                                  {(ex.sets || []).map((s, i) => (
+                                    <span key={i} className={`px-2 py-1 rounded-lg ${theme.surfaceAlt}`}>
+                                      {ex.trackingType === 'duration' ? `${s.duration}s` : `${s.reps} reps${ex.trackingType === 'weight' ? ` · ${s.weight} kg` : ''}`}
+                                      {s.completed ? ' ✓' : ''}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             )}
           </main>
 
-          {/* Mobile Bottom Nav */}
-          <nav className={`md:hidden fixed bottom-0 inset-x-0 border-t z-30 flex justify-around py-2 ${theme.surface}`}>
+          {/* Mobile bottom navigation */}
+          <nav className={`md:hidden fixed bottom-0 inset-x-0 border-t z-30 flex justify-around py-2 safe-bottom ${theme.surface}`} aria-label="Mobile navigation">
             {navItems.map(({ id, label, Icon: NavIcon }) => (
-              <button key={id} onClick={() => setTab(id)} className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-bold ${tab === id ? 'text-[#C85A32]' : theme.muted}`}>
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                aria-current={tab === id ? 'page' : undefined}
+                className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[10px] font-bold ${tab === id ? 'text-[#C85A32]' : theme.muted}`}
+              >
                 <NavIcon className="w-5 h-5" />{label}
               </button>
             ))}
           </nav>
 
+          {/* Custom Confirmation Modal */}
+          <ConfirmModal dialog={confirmDialog} onClose={() => setConfirmDialog(null)} theme={theme} />
+
+          {/* Toast Notification */}
           {toast && (
-            <div className="fixed bottom-20 md:bottom-6 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#2B343B] text-[#FAF9F6] text-xs font-bold shadow-lg flex items-center gap-2">
-              <Icons.Trophy className="w-4 h-4 text-[#E07A55]" /> {toast}
+            <div role="status" aria-live="polite" className="fixed bottom-24 md:bottom-6 right-4 left-4 sm:left-auto sm:max-w-md z-50 px-4 py-3 rounded-xl bg-[#2B343B] text-[#FAF9F6] text-xs font-bold shadow-lg flex items-center gap-2">
+              <Icons.Trophy className="w-4 h-4 text-[#E07A55] shrink-0" />{toast}
             </div>
           )}
         </div>
